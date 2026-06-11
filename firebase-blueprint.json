@@ -1,0 +1,46 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile containing identity descriptors and workspace statistics",
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "description": "Unique, clean developer username format matching ID criteria"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Full name or desired display tag"
+        },
+        "avatarUrl": {
+          "type": "string",
+          "description": "URL to vector avatar representative"
+        },
+        "bio": {
+          "type": "string",
+          "description": "Professional developer biography text"
+        },
+        "joinedDate": {
+          "type": "string",
+          "description": "Month and year when the developer joined Qynt AI"
+        },
+        "stats": {
+          "type": "object",
+          "description": "Performance and asset statistics tracker"
+        },
+        "recentFiles": {
+          "type": "array",
+          "description": "Recent saved code file descriptors"
+        }
+      },
+      "required": ["username", "displayName"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "Central user credentials and profiles directory"
+    }
+  }
+}
