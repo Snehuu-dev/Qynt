@@ -35,12 +35,76 @@
         }
       },
       "required": ["username", "displayName"]
+    },
+    "Report": {
+      "title": "Report",
+      "description": "User feedback, bug reports, and app request messages",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "User identifier who sent the report"
+        },
+        "username": {
+          "type": "string",
+          "description": "User handle context"
+        },
+        "message": {
+          "type": "string",
+          "description": "Details of the report or request"
+        },
+        "type": {
+          "type": "string",
+          "description": "Categorization of request (bug, feature-request, help)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Time the report was compiled"
+        }
+      },
+      "required": ["message", "createdAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Admin generated server or user specific notifications",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Brief summary header of notifier"
+        },
+        "message": {
+          "type": "string",
+          "description": "Announcement context payload"
+        },
+        "targetType": {
+          "type": "string",
+          "description": "Scope of broadcast (all or specific)"
+        },
+        "targetUser": {
+          "type": "string",
+          "description": "UserId or handle targeted"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Server time of publication"
+        }
+      },
+      "required": ["title", "message", "targetType", "createdAt"]
     }
   },
   "firestore": {
     "users/{userId}": {
       "schema": "User",
       "description": "Central user credentials and profiles directory"
+    },
+    "reports/{reportId}": {
+      "schema": "Report",
+      "description": "Aggregated user issues and requests submitted from app"
+    },
+    "notifications/{notificationId}": {
+      "schema": "Notification",
+      "description": "Admin announcements and target messages platform"
     }
   }
 }

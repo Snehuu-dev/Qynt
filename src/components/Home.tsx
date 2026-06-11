@@ -14,16 +14,80 @@ import {
   Lock,
   Sparkles,
   Layers,
-  HelpCircle
+  HelpCircle,
+  MessageSquare,
+  Send,
+  Bell
 } from "lucide-react";
 import { FEATURE_CARDS, API_BASE_URL, MOCK_USER_SNEHUU } from "../data";
+import { submitReport, getNotifications } from "../firebase";
+import { SystemNotification } from "../types";
 
 interface HomeProps {
   setHash: (hash: string) => void;
+  blockedFeatures?: string[];
 }
 
-export default function Home({ setHash }: HomeProps) {
+export default function Home({ setHash, blockedFeatures = [] }: HomeProps) {
   const [apiOnline, setApiOnline] = useState<boolean | null>(null);
+  const [downloadError, setDownloadError] = useState<string>("");
+
+  // User report submission states
+  const [reportUsername, setReportUsername] = useState("");
+  const [reportType, setReportType] = useState<"bug" | "request" | "feedback">("request");
+  const [reportMessage, setReportMessage] = useState("");
+  const [reportSending, setReportSending] = useState(false);
+  const [reportStatus, setReportStatus] = useState("");
+
+  // Live admin announcements/notifications
+  const [notifications, setNotifications] = useState<SystemNotification[]>([]);
+  const [notifsLoading, setNotifsLoading] = useState(false);
+
+  useEffect(() => {
+    loadAnnouncements();
+  }, []);
+
+  const loadAnnouncements = async () => {
+    setNotifsLoading(true);
+    try {
+      const fetched = await getNotifications();
+      // filter public alerts ('all') or you can filter local storage specific ones if needed
+      setNotifications(fetched);
+    } catch (err) {
+      console.warn("Failed to load global bulletins:", err);
+    } finally {
+      setNotifsLoading(false);
+    }
+  };
+
+  const handleReportSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (blockedFeatures.includes("reports")) {
+      setReportStatus("RESTRICTION ACTIVE: Reporting diagnostics or suggestions is restricted for this node profile.");
+      return;
+    }
+    if (!reportMessage.trim()) {
+      setReportStatus("ERROR: Please describe your bug report or system upgrade request.");
+      return;
+    }
+    setReportSending(true);
+    setReportStatus("");
+    try {
+      await submitReport({
+        username: reportUsername.trim() || "GuestUser",
+        type: reportType,
+        message: reportMessage.trim(),
+        createdAt: new Date().toISOString()
+      });
+      setReportStatus("SUCCESS: Diagnostic report logged successfully. Developers notified.");
+      setReportMessage("");
+      setReportUsername("");
+    } catch (err) {
+      setReportStatus(`ERROR: Log dispatch failed. ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setReportSending(false);
+    }
+  };
 
   // Swipe & Arrow Secret Sequence Engine
   const [gestureSequence, setGestureSequence] = useState<string[]>([]);
@@ -108,7 +172,7 @@ export default function Home({ setHash }: HomeProps) {
   };
 
   const handleSecretSubmit = () => {
-    if (secretPassword.trim() === "Sneh@2011#sr2012") {
+    if (secretPassword.trim() === "Snehuu@sr@fear#2012") {
       setSecretError("");
       setFeedbackSuccess("AUTHORIZATION ACCEPTED: Directing to secure port terminal console...");
       localStorage.setItem("qynt_admin_active", "true");
@@ -134,6 +198,10 @@ export default function Home({ setHash }: HomeProps) {
   }, []);
 
   const handleTriggerApkDownload = () => {
+    if (blockedFeatures.includes("downloads")) {
+      setDownloadError("RESTRICTION ACTIVE: Your node is restricted from downloading executable package binaries (APK). Please contact system administrators.");
+      return;
+    }
     // Generate an automatic client side installer payload stub to represent APK download
     const dummyApkContent = "QYNT_AI_CLIENT_STUB_ANDROID_APK_V204";
     const blob = new Blob([dummyApkContent], { type: "application/vnd.android.package-archive" });
@@ -230,6 +298,11 @@ export default function Home({ setHash }: HomeProps) {
                 <Download className="w-5 h-5 group-hover:animate-bounce" />
                 <span>Download APK Installer</span>
               </button>
+              {downloadError && (
+                <div className="mt-4 p-3.5 bg-red-950/20 border border-red-500/20 text-red-400 font-mono text-[10px] rounded-xl text-center leading-relaxed">
+                  🚫 {downloadError}
+                </div>
+              )}
             </div>
           </div>
 
@@ -258,7 +331,7 @@ export default function Home({ setHash }: HomeProps) {
                 </div>
                 <h3 className="text-white font-bold text-sm">🛡️ System Security Utilities</h3>
                 <p className="text-gray-500 text-[11px] leading-snug">
-                  Swipe <span className="text-brand font-semibold">up, down, left, right, left, right</span> inside this card zone (or push keys) to trigger cryptographic node credentials.
+                  Execute secure admin actions and unlock local node ports using specialized hardware verification sequences.
                 </p>
               </div>
 
@@ -289,6 +362,142 @@ export default function Home({ setHash }: HomeProps) {
             </div>
           </div>
           
+        </div>
+
+        {/* ACTIVE COURIER & LIVE COMMUNCATORS SYSTEM */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 py-10 border-t border-b border-white/[0.03] my-8">
+          
+          {/* Announcements & Bulletin Console */}
+          <div className="bg-[#141414] border border-[#1a1a1a] rounded-3xl p-6 sm:p-7 space-y-4">
+            <div className="flex items-center justify-between pb-3.5 border-b border-[#1f1f1f]">
+              <div className="flex items-center space-x-2.5">
+                <Bell className="w-4 h-4 text-brand animate-pulse" />
+                <h3 className="text-xs font-bold font-mono text-white uppercase tracking-wider">
+                  Live Operations Announcements
+                </h3>
+              </div>
+              <button
+                onClick={loadAnnouncements}
+                disabled={notifsLoading}
+                className="text-[9px] bg-black/50 hover:bg-black border border-[#1a1a1a] text-brand/90 px-2 py-0.5 rounded font-mono"
+              >
+                {notifsLoading ? "Syncing..." : "Sync"}
+              </button>
+            </div>
+
+            {notifsLoading && notifications.length === 0 ? (
+              <div className="py-12 text-center text-gray-600 font-mono text-[10px]">
+                Connecting to secure bulletin database clusters...
+              </div>
+            ) : notifications.length === 0 ? (
+              <div className="py-12 text-center text-gray-500 font-mono text-[11px] bg-black/20 rounded-2xl border border-[#1a1a1a]/60 px-4 leading-relaxed">
+                📢 No custom broadcast bulletins have been dispatched by administrators yet. All system modules are currently functional.
+              </div>
+            ) : (
+              <div className="space-y-3.5 max-h-[320px] overflow-y-auto pr-1">
+                {notifications.map((notif, i) => (
+                  <div
+                    key={notif.id || i}
+                    className="p-4 bg-black/40 border border-[#1a1a1a] rounded-2xl space-y-2 hover:border-brand/20 transition-all duration-300"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] text-brand font-bold font-mono tracking-tight">
+                        {notif.title}
+                      </span>
+                      <span className="text-[8px] text-gray-600 font-mono">
+                        {notif.createdAt ? new Date(notif.createdAt).toLocaleDateString() : ""}
+                      </span>
+                    </div>
+                    <p className="text-xs text-gray-400 font-sans leading-relaxed">
+                      {notif.message}
+                    </p>
+                    {notif.targetType === "specific" && (
+                      <div className="text-[8px] text-brand font-mono uppercase bg-brand/5 border border-brand/10 inline-block px-1.5 py-0.5 rounded">
+                        Targeted Notification
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Bug Diagnostics & Requests Console */}
+          <div className="bg-[#141414] border border-[#1a1a1a] rounded-3xl p-6 sm:p-7 space-y-4">
+            <div className="pb-3.5 border-b border-[#1f1f1f]">
+              <div className="flex items-center space-x-2.5">
+                <MessageSquare className="w-4 h-4 text-brand" />
+                <h3 className="text-xs font-bold font-mono text-white uppercase tracking-wider">
+                  Report Diagnostic or Submit Suggestion
+                </h3>
+              </div>
+            </div>
+
+            <form onSubmit={handleReportSubmit} className="space-y-3.5">
+              <div className="grid grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-[9px] text-gray-500 font-mono uppercase tracking-wider mb-1">
+                    Your Handle Name
+                  </label>
+                  <input
+                    type="text"
+                    value={reportUsername}
+                    onChange={(e) => setReportUsername(e.target.value)}
+                    placeholder="e.g. Snehuu"
+                    className="w-full bg-black/30 border border-[#1a1a1a] rounded-xl px-3 py-2 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-brand font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[9px] text-gray-500 font-mono uppercase tracking-wider mb-1">
+                    Log Message Type
+                  </label>
+                  <select
+                    value={reportType}
+                    onChange={(e) => setReportType(e.target.value as any)}
+                    className="w-full bg-black/30 border border-[#1a1a1a] rounded-xl px-3 py-2 text-xs text-brand focus:outline-none focus:border-brand font-mono cursor-pointer"
+                  >
+                    <option value="request">🔧 System Request</option>
+                    <option value="bug">🐛 Bug Diagnostic</option>
+                    <option value="feedback">🌟 General Idea</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[9px] text-gray-500 font-mono uppercase tracking-wider mb-1">
+                  Diagnostics / Custom Request Details
+                </label>
+                <textarea
+                  value={reportMessage}
+                  onChange={(e) => setReportMessage(e.target.value)}
+                  placeholder="Enter details on what upgrade you request or bugs you discovered..."
+                  rows={3}
+                  className="w-full bg-black/30 border border-[#1a1a1a] rounded-xl px-3 py-2 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-brand font-sans leading-relaxed"
+                  required
+                />
+              </div>
+
+              {reportStatus && (
+                <div className={`p-3 border rounded-xl text-[9px] font-mono leading-tight ${
+                  reportStatus.startsWith("SUCCESS")
+                    ? "bg-brand/5 border-brand/20 text-brand"
+                    : "bg-red-950/25 border-red-500/20 text-red-400"
+                }`}>
+                  {reportStatus}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={reportSending}
+                className="w-full bg-brand hover:bg-brand-hover text-black py-2.5 rounded-xl text-xs font-bold font-mono transition-colors flex items-center justify-center space-x-1.5 disabled:opacity-50 cursor-pointer"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>{reportSending ? "Dispatching..." : "Transmit to Admins"}</span>
+              </button>
+            </form>
+          </div>
+
         </div>
 
         {/* Spotlight Showcase - Minimal Profile Info */}
@@ -376,45 +585,59 @@ export default function Home({ setHash }: HomeProps) {
               <p className="text-gray-500 text-xs font-mono">Input secure root credential access</p>
             </div>
 
-            <div className="space-y-4">
-              <div>
-                <label className="block text-[10px] text-gray-500 font-mono uppercase tracking-wider mb-1.5">Administrative Password</label>
-                <input
-                  type="password"
-                  value={secretPassword}
-                  onChange={(e) => setSecretPassword(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") handleSecretSubmit();
-                  }}
-                  className="w-full bg-black/40 border border-[#1a1a1a] rounded-xl px-4 py-3 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-brand font-mono"
-                  placeholder="Type secret password..."
-                  autoFocus
-                />
-              </div>
-
-              {secretError && (
-                <p className="text-[10px] font-mono text-red-400 mt-1">{secretError}</p>
-              )}
-
-              {feedbackSuccess && (
-                <p className="text-[10px] font-mono text-brand mt-1">{feedbackSuccess}</p>
-              )}
-
-              <div className="flex space-x-3.5 pt-2">
+            {blockedFeatures.includes("terminal") ? (
+              <div className="space-y-4 text-center">
+                <div className="p-4 bg-red-950/20 border border-red-500/20 text-red-400 font-mono text-[10px] rounded-xl leading-relaxed text-left">
+                  🚫 ACCESS PORT SUSPENDED: Secure terminal sequence trigger is restricted for this node profile. Please contact administrators.
+                </div>
                 <button
                   onClick={() => setShowSecretModal(false)}
-                  className="flex-1 bg-white/5 hover:bg-white/10 text-gray-400 border border-[#1a1a1a] py-3 rounded-xl text-xs font-mono transition-colors"
+                  className="w-full bg-white/5 hover:bg-white/10 text-gray-400 border border-[#1a1a1a] py-3 rounded-xl text-xs font-mono transition-colors"
                 >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleSecretSubmit}
-                  className="flex-1 bg-brand hover:bg-brand-hover text-black py-3 rounded-xl text-xs font-extrabold font-mono transition-all duration-200"
-                >
-                  Authorize Console
+                  Close Terminal Port
                 </button>
               </div>
-            </div>
+            ) : (
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-[10px] text-gray-500 font-mono uppercase tracking-wider mb-1.5">Administrative Password</label>
+                  <input
+                    type="password"
+                    value={secretPassword}
+                    onChange={(e) => setSecretPassword(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") handleSecretSubmit();
+                    }}
+                    className="w-full bg-black/40 border border-[#1a1a1a] rounded-xl px-4 py-3 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-brand font-mono"
+                    placeholder="Type secret password..."
+                    autoFocus
+                  />
+                </div>
+
+                {secretError && (
+                  <p className="text-[10px] font-mono text-red-400 mt-1">{secretError}</p>
+                )}
+
+                {feedbackSuccess && (
+                  <p className="text-[10px] font-mono text-brand mt-1">{feedbackSuccess}</p>
+                )}
+
+                <div className="flex space-x-3.5 pt-2">
+                  <button
+                    onClick={() => setShowSecretModal(false)}
+                    className="flex-1 bg-white/5 hover:bg-white/10 text-gray-400 border border-[#1a1a1a] py-3 rounded-xl text-xs font-mono transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleSecretSubmit}
+                    className="flex-1 bg-brand hover:bg-brand-hover text-black py-3 rounded-xl text-xs font-extrabold font-mono transition-all duration-200"
+                  >
+                    Authorize Console
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

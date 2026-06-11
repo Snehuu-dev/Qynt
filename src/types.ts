@@ -21,6 +21,27 @@ export interface UserProfile {
   joinedDate: string;
   stats: UserStats;
   recentFiles: SavedFile[];
+  uid?: string;
+  blocked?: boolean;
+  blockedFeatures?: string[];
+}
+
+export interface AppReport {
+  id?: string;
+  userId?: string;
+  username?: string;
+  message: string;
+  type: string;
+  createdAt: string;
+}
+
+export interface SystemNotification {
+  id?: string;
+  title: string;
+  message: string;
+  targetType: string;
+  targetUser?: string;
+  createdAt: string;
 }
 
 export interface ApiResponse<T> {

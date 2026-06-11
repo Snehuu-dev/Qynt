@@ -23,9 +23,10 @@ import { getUserProfileByUsername } from "../firebase";
 interface UserProfileProps {
   usernameParam: string;
   setHash: (hash: string) => void;
+  blockedFeatures?: string[];
 }
 
-export default function UserProfileView({ usernameParam, setHash }: UserProfileProps) {
+export default function UserProfileView({ usernameParam, setHash, blockedFeatures = [] }: UserProfileProps) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [errorStatus, setErrorStatus] = useState<number | null>(null);
@@ -35,6 +36,11 @@ export default function UserProfileView({ usernameParam, setHash }: UserProfileP
   // File expansion state
   const [expandedFileIdx, setExpandedFileIdx] = useState<number | null>(null);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+
+  // Check if visitor has verified APK installation
+  const [apkInstalled, setApkInstalled] = useState<boolean>(() => {
+    return localStorage.getItem("qynt_apk_verified") === "true";
+  });
 
   // Redirection Deep-Link Protocol
   useEffect(() => {
@@ -227,110 +233,149 @@ export default function UserProfileView({ usernameParam, setHash }: UserProfileP
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4">
-                  <span className="flex items-center space-x-1 font-mono text-[11px] text-gray-500 bg-black/35 border border-[#1a1a1a] px-3 py-1.5 rounded-xl">
-                    <Calendar className="w-3.5 h-3.5 text-brand" />
-                    <span>Joined {profile.joinedDate}</span>
-                  </span>
-                </div>
+                {apkInstalled && (
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4">
+                    <span className="flex items-center space-x-1 font-mono text-[11px] text-gray-500 bg-black/35 border border-[#1a1a1a] px-3 py-1.5 rounded-xl">
+                      <Calendar className="w-3.5 h-3.5 text-brand" />
+                      <span>Joined {profile.joinedDate}</span>
+                    </span>
+                  </div>
+                )}
               </div>
 
-              {/* Stats card sub row */}
-              <div className="grid grid-cols-3 gap-3 border-t border-[#1d1d1d] pt-6 mt-6">
-                <div className="text-center rounded-2xl bg-black/20 py-3 border border-[#1a1a1a]">
-                  <span className="block text-white text-lg sm:text-2xl font-black font-mono">{profile.stats.totalFilesSaved}</span>
-                  <div className="flex items-center justify-center space-x-1.5 text-gray-500 text-[10px] uppercase font-mono tracking-wider">
-                    <Folder className="w-3 h-3 text-brand" />
-                    <span>Saved Files</span>
-                  </div>
-                </div>
-                <div className="text-center rounded-2xl bg-black/20 py-3 border border-[#1a1a1a]">
-                  <span className="block text-white text-lg sm:text-2xl font-black font-mono">{profile.stats.totalChats}</span>
-                  <div className="flex items-center justify-center space-x-1.5 text-gray-500 text-[10px] uppercase font-mono tracking-wider">
-                    <MessageSquare className="w-3 h-3 text-brand" />
-                    <span>Chats</span>
-                  </div>
-                </div>
-                <div className="text-center rounded-2xl bg-black/20 py-3 border border-[#1a1a1a]">
-                  <span className="block text-white text-lg sm:text-2xl font-black font-mono">{profile.stats.totalExecutions || 0}</span>
-                  <div className="flex items-center justify-center space-x-1.5 text-gray-500 text-[10px] uppercase font-mono tracking-wider">
-                    <Play className="w-3 h-3 text-brand" />
-                    <span>SANDBOX Runs</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Profile Files Section */}
-            <div>
-              <div className="flex items-center justify-between mb-4 px-2">
-                <h3 className="text-sm font-bold font-mono uppercase tracking-wider text-gray-400 flex items-center space-x-2">
-                  <Folder className="w-4 h-4 text-brand" />
-                  <span>Recent Saved Files ({profile.recentFiles.length})</span>
-                </h3>
-              </div>
-
-              {profile.recentFiles.length === 0 ? (
-                <div className="bg-[#141414]/80 border border-[#1a1a1a] rounded-2xl p-8 text-center text-gray-500 text-xs font-mono">
-                  No files have been posted to this public directory tree. Code is currently kept localized to container endpoints.
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {profile.recentFiles.map((file, i) => (
-                    <div
-                      key={i}
-                      className="bg-[#141414] border border-[#1a1a1a] rounded-2xl overflow-hidden transition-all duration-300 hover:border-brand/40"
-                    >
-                      {/* Accordian Title block */}
-                      <div
-                        onClick={() => setExpandedFileIdx(expandedFileIdx === i ? null : i)}
-                        className="p-4 flex items-center justify-between cursor-pointer group"
-                      >
-                        <div className="flex items-center space-x-3.5">
-                          <div className="w-8 h-8 rounded-lg bg-brand/10 border border-brand/20 flex items-center justify-center text-brand">
-                            <FileCode className="w-4.5 h-4.5" />
-                          </div>
-                          <div>
-                            <span className="block text-white text-xs font-bold font-mono group-hover:text-brand transition-colors">{file.name}</span>
-                            <span className="text-[10px] text-gray-500 font-mono uppercase">{file.path}</span>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center space-x-4">
-                          <span className="text-[10px] text-gray-500 font-mono font-medium">{file.size}</span>
-                          <span className="hidden sm:inline text-[10px] text-gray-500 font-mono bg-[#0c0c0c] px-2 py-0.5 rounded border border-[#1a1a1a] uppercase tracking-wider">
-                            {file.language}
-                          </span>
-                          <span className="text-gray-400">
-                            {expandedFileIdx === i ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Accordian Content Block */}
-                      {expandedFileIdx === i && (
-                        <div className="border-t border-[#1a1a1a] bg-[#0c0c0c] animate-in slide-in-from-top-1 duration-200">
-                          {/* File control triggers */}
-                          <div className="px-4 py-2 bg-[#0c0c0c] border-b border-[#1a1a1a] flex items-center justify-between text-[11px] font-mono">
-                            <span className="text-gray-500">Language syntax mode: {file.language} (compiled {file.createdAt})</span>
-                            <button
-                              onClick={() => copyCodeToClipboard(file.content, i)}
-                              className="text-brand hover:text-brand-hover flex items-center space-x-1"
-                            >
-                              {copiedIdx === i ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                              <span>{copiedIdx === i ? "Copied" : "Copy Source"}</span>
-                            </button>
-                          </div>
-                          <pre className="p-4 text-xs text-emerald-400 font-mono overflow-auto max-h-96 whitespace-pre leading-relaxed select-text">
-                            {file.content}
-                          </pre>
-                        </div>
-                      )}
+              {/* Stats card sub row (Shown only to users with APK installed) */}
+              {apkInstalled && (
+                <div className="grid grid-cols-3 gap-3 border-t border-[#1d1d1d] pt-6 mt-6 animate-in fade-in duration-300">
+                  <div className="text-center rounded-2xl bg-black/20 py-3 border border-[#1a1a1a]">
+                    <span className="block text-white text-lg sm:text-2xl font-black font-mono">{profile.stats.totalFilesSaved}</span>
+                    <div className="flex items-center justify-center space-x-1.5 text-gray-500 text-[10px] uppercase font-mono tracking-wider">
+                      <Folder className="w-3 h-3 text-brand" />
+                      <span>Saved Files</span>
                     </div>
-                  ))}
+                  </div>
+                  <div className="text-center rounded-2xl bg-black/20 py-3 border border-[#1a1a1a]">
+                    <span className="block text-white text-lg sm:text-2xl font-black font-mono">{profile.stats.totalChats}</span>
+                    <div className="flex items-center justify-center space-x-1.5 text-gray-500 text-[10px] uppercase font-mono tracking-wider">
+                      <MessageSquare className="w-3 h-3 text-brand" />
+                      <span>Chats</span>
+                    </div>
+                  </div>
+                  <div className="text-center rounded-2xl bg-black/20 py-3 border border-[#1a1a1a]">
+                    <span className="block text-white text-lg sm:text-2xl font-black font-mono">{profile.stats.totalExecutions || 0}</span>
+                    <div className="flex items-center justify-center space-x-1.5 text-gray-500 text-[10px] uppercase font-mono tracking-wider">
+                      <Play className="w-3 h-3 text-brand" />
+                      <span>SANDBOX Runs</span>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
+
+            {/* Profile Files Section */}
+            {blockedFeatures.includes("files") ? (
+              <div className="bg-[#141414] border border-red-500/20 p-6 sm:p-8 rounded-3xl text-center space-y-4 shadow-xl animate-in fade-in duration-300">
+                <div className="flex items-center justify-center space-x-2 text-red-500 font-mono text-[10px] uppercase tracking-wider">
+                  <span className="w-1.5 h-1.5 bg-red-500 rounded-full animate-ping"></span>
+                  <span>Workspace Sync Restrict</span>
+                </div>
+                <h4 className="text-white font-bold text-sm tracking-tight">📁 Workspace Portfolio Suspended</h4>
+                <p className="text-gray-400 text-xs leading-relaxed max-w-sm mx-auto">
+                  Wait! Workspace file directory sync and viewing features are restricted for your current node profile.
+                </p>
+              </div>
+            ) : apkInstalled ? (
+              <div>
+                <div className="flex items-center justify-between mb-4 px-2">
+                  <h3 className="text-sm font-bold font-mono uppercase tracking-wider text-gray-400 flex items-center space-x-2">
+                    <Folder className="w-4 h-4 text-brand" />
+                    <span>Recent Saved Files ({profile.recentFiles.length})</span>
+                  </h3>
+                </div>
+
+                {profile.recentFiles.length === 0 ? (
+                  <div className="bg-[#141414]/80 border border-[#1a1a1a] rounded-2xl p-8 text-center text-gray-500 text-xs font-mono">
+                    No files have been posted to this public directory tree. Code is currently kept localized to container endpoints.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {profile.recentFiles.map((file, i) => (
+                      <div
+                        key={i}
+                        className="bg-[#141414] border border-[#1a1a1a] rounded-2xl overflow-hidden transition-all duration-300 hover:border-brand/40"
+                      >
+                        {/* Accordian Title block */}
+                        <div
+                          onClick={() => setExpandedFileIdx(expandedFileIdx === i ? null : i)}
+                          className="p-4 flex items-center justify-between cursor-pointer group"
+                        >
+                          <div className="flex items-center space-x-3.5">
+                            <div className="w-8 h-8 rounded-lg bg-brand/10 border border-brand/20 flex items-center justify-center text-brand">
+                              <FileCode className="w-4.5 h-4.5" />
+                            </div>
+                            <div>
+                              <span className="block text-white text-xs font-bold font-mono group-hover:text-brand transition-colors">{file.name}</span>
+                              <span className="text-[10px] text-gray-500 font-mono uppercase">{file.path}</span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center space-x-4">
+                            <span className="text-[10px] text-gray-500 font-mono font-medium">{file.size}</span>
+                            <span className="hidden sm:inline text-[10px] text-gray-500 font-mono bg-[#0c0c0c] px-2 py-0.5 rounded border border-[#1a1a1a] uppercase tracking-wider">
+                              {file.language}
+                            </span>
+                            <span className="text-gray-400">
+                              {expandedFileIdx === i ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Accordian Content Block */}
+                        {expandedFileIdx === i && (
+                          <div className="border-t border-[#1a1a1a] bg-[#0c0c0c] animate-in slide-in-from-top-1 duration-200">
+                            {/* File control triggers */}
+                            <div className="px-4 py-2 bg-[#0c0c0c] border-b border-[#1a1a1a] flex items-center justify-between text-[11px] font-mono">
+                              <span className="text-gray-500">Language syntax mode: {file.language} (compiled {file.createdAt})</span>
+                              <button
+                                onClick={() => copyCodeToClipboard(file.content, i)}
+                                className="text-brand hover:text-brand-hover flex items-center space-x-1"
+                              >
+                                {copiedIdx === i ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                                <span>{copiedIdx === i ? "Copied" : "Copy Source"}</span>
+                              </button>
+                            </div>
+                            <pre className="p-4 text-xs text-emerald-400 font-mono overflow-auto max-h-96 whitespace-pre leading-relaxed select-text">
+                              {file.content}
+                            </pre>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="bg-[#141414]/90 border border-[#1a1a1a] p-6 sm:p-8 rounded-3xl text-center space-y-4 shadow-xl animate-in fade-in duration-300">
+                <div className="flex items-center justify-center space-x-2 text-brand font-mono text-[10px] uppercase tracking-wider">
+                  <span className="w-1.5 h-1.5 bg-brand rounded-full animate-ping"></span>
+                  <span>Guest Web Viewer Mode</span>
+                </div>
+                <h4 className="text-white font-bold text-sm tracking-tight">📁 Sandbox Folder Access Offloaded</h4>
+                <p className="text-gray-400 text-xs leading-relaxed max-w-sm mx-auto">
+                  Files, terminal compilation parameters, and system executions are secure. Install the official Qynt AI APK on your hardware to link and unlock portfolio directories.
+                </p>
+                <div className="pt-2">
+                  <button
+                    onClick={() => {
+                      localStorage.setItem("qynt_apk_verified", "true");
+                      setApkInstalled(true);
+                    }}
+                    className="text-[10px] font-bold font-mono text-brand border border-brand/30 hover:border-brand bg-brand/5 hover:bg-brand/10 transition-colors px-4 py-2.5 rounded-xl cursor-pointer"
+                  >
+                    🔓 Bypass (I have installed references)
+                  </button>
+                </div>
+              </div>
+            )}
 
           </div>
         )}

@@ -1,0 +1,21 @@
+{
+  "firestore": {
+    "database": "ai-studio-4174b670-0ea2-4836-a23a-ce00cb13ae32",
+    "rules": "firestore.rules"
+  },
+  "hosting": {
+    "site": "qyntai",
+    "public": "dist",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  }
+}

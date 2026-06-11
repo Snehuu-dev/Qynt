@@ -12,7 +12,8 @@ import {
 } from "lucide-react";
 import { INSTALLED_GUIDE_STEPS } from "../data";
 
-export default function DownloadView() {
+export default function DownloadView({ blockedFeatures = [] }: { blockedFeatures?: string[] }) {
+  const [downloadError, setDownloadError] = React.useState("");
   
   // Custom QR Code drawing using inline SVG to ensure it never breaks
   const renderQrCodeSvg = () => {
@@ -53,6 +54,10 @@ export default function DownloadView() {
   };
 
   const handleTriggerApkDownload = () => {
+    if (blockedFeatures.includes("downloads")) {
+      setDownloadError("RESTRICTION ACTIVE: Your node is restricted from downloading executable package binaries (APK). Please contact system administrators.");
+      return;
+    }
     // Generate an automatic client side installer payload stub to represent APK download
     const dummyApkContent = "QYNT_AI_CLIENT_STUB_ANDROID_APK_V204";
     const blob = new Blob([dummyApkContent], { type: "application/vnd.android.package-archive" });
@@ -107,13 +112,20 @@ export default function DownloadView() {
             </div>
 
             <div className="pt-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
-              <button
-                onClick={handleTriggerApkDownload}
-                className="flex-1 sm:flex-initial flex items-center justify-center space-x-3 bg-brand hover:bg-brand-hover text-black font-extrabold text-sm px-8 py-4 rounded-xl transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0 shadow-lg cursor-pointer"
-              >
-                <Download className="w-5 h-5" />
-                <span>Download APK Installer</span>
-              </button>
+              <div className="flex-1 sm:flex-initial flex flex-col space-y-2">
+                <button
+                  onClick={handleTriggerApkDownload}
+                  className="flex-1 sm:flex-initial flex items-center justify-center space-x-3 bg-brand hover:bg-brand-hover text-black font-extrabold text-sm px-8 py-4 rounded-xl transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0 shadow-lg cursor-pointer"
+                >
+                  <Download className="w-5 h-5" />
+                  <span>Download APK Installer</span>
+                </button>
+                {downloadError && (
+                  <p className="p-3 bg-red-950/20 border border-red-500/20 text-red-400 font-mono text-[10px] rounded-xl text-center leading-relaxed">
+                    🚫 {downloadError}
+                  </p>
+                )}
+              </div>
               
               {/* iOS Status Card */}
               <div className="flex-1 sm:flex-initial flex items-center justify-center space-x-2.5 bg-[#0a0a0a] border border-[#1a1a1a] px-6 py-4 rounded-xl text-gray-400">

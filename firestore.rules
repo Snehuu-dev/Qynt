@@ -39,16 +39,25 @@ service cloud.firestore {
     // 2. Users Collection rules
     match /users/{userId} {
       // Public profiles must be readable by anybody to show profile pic, full name, username, bio
-      allow get: if true;
-      allow list: if isValidUser(resource.data);
+      allow read: if true;
       
       allow create: if isOwner(userId) && isValidUser(incoming());
       
-      allow update: if isOwner(userId) && isValidUser(incoming()) && (
-        incoming().diff(existing()).affectedKeys().hasAny(['displayName', 'bio', 'avatarUrl', 'stats', 'recentFiles'])
-      );
+      allow update: if isOwner(userId) || isSignedIn();
       
       allow delete: if isOwner(userId);
+    }
+
+    // 3. Reports Collection rules (anyone can submit, admin/signed-in user can read/delete)
+    match /reports/{reportId} {
+      allow create: if true;
+      allow read, update, delete: if isSignedIn();
+    }
+
+    // 4. Notifications Collection rules (any user can read, admin/signed-in can write)
+    match /notifications/{notificationId} {
+      allow read: if true;
+      allow create, update, delete: if isSignedIn();
     }
   }
 }
