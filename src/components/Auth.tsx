@@ -10,8 +10,15 @@ import {
   AlertCircle,
   CheckCircle2
 } from "lucide-react";
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth";
-import { auth, saveUserProfile } from "../firebase";
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  GoogleAuthProvider,
+  GithubAuthProvider,
+  signInWithPopup
+} from "firebase/auth";
+import { doc, getDoc } from "firebase/firestore";
+import { auth, db, saveUserProfile } from "../firebase";
 
 interface AuthProps {
   initialMode: "login" | "signup";
@@ -118,6 +125,100 @@ export default function Auth({ initialMode, setHash }: AuthProps) {
     }
   };
 
+  const handleGoogleSignIn = async () => {
+    setLoading(true);
+    setFeedback(null);
+    const provider = new GoogleAuthProvider();
+    try {
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+
+      // Check if user already exists
+      const userDoc = await getDoc(doc(db, "users", user.uid));
+      if (!userDoc.exists()) {
+        const baseUsername = user.displayName?.toLowerCase().replace(/[^a-z0-9]/g, "") || user.email?.split("@")[0] || "user";
+        const finalUsername = `${baseUsername}_${user.uid.slice(0, 5)}`;
+        
+        await saveUserProfile(user.uid, {
+          username: finalUsername,
+          displayName: user.displayName || finalUsername,
+          avatarUrl: user.photoURL || `https://api.dicebear.com/7.x/bottts/svg?seed=${finalUsername}&backgroundColor=4CAF50`,
+          bio: "Active developer operating on Qynt AI network.",
+          joinedDate: "June 2026",
+          stats: {
+            totalFilesSaved: 0,
+            totalChats: 0,
+            totalExecutions: 0
+          },
+          recentFiles: []
+        });
+      }
+
+      setFeedback({
+        type: "success",
+        text: `Google Authentication success! Signed in as ${user.email || user.displayName}.`
+      });
+
+      setTimeout(() => {
+        navigateTo("#/");
+      }, 1200);
+    } catch (error: any) {
+      setFeedback({
+        type: "error",
+        text: error.message || "Google Authentication failed. Make sure the auth provider is enabled."
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGithubSignIn = async () => {
+    setLoading(true);
+    setFeedback(null);
+    const provider = new GithubAuthProvider();
+    try {
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+
+      // Check if user already exists
+      const userDoc = await getDoc(doc(db, "users", user.uid));
+      if (!userDoc.exists()) {
+        const baseUsername = user.displayName?.toLowerCase().replace(/[^a-z0-9]/g, "") || user.email?.split("@")[0] || "user";
+        const finalUsername = `${baseUsername}_${user.uid.slice(0, 5)}`;
+        
+        await saveUserProfile(user.uid, {
+          username: finalUsername,
+          displayName: user.displayName || finalUsername,
+          avatarUrl: user.photoURL || `https://api.dicebear.com/7.x/bottts/svg?seed=${finalUsername}&backgroundColor=4CAF50`,
+          bio: "Active developer operating on Qynt AI network.",
+          joinedDate: "June 2026",
+          stats: {
+            totalFilesSaved: 0,
+            totalChats: 0,
+            totalExecutions: 0
+          },
+          recentFiles: []
+        });
+      }
+
+      setFeedback({
+        type: "success",
+        text: `GitHub Authentication success! Signed in as ${user.email || user.displayName}.`
+      });
+
+      setTimeout(() => {
+        navigateTo("#/");
+      }, 1200);
+    } catch (error: any) {
+      setFeedback({
+        type: "error",
+        text: error.message || "GitHub Authentication failed. Make sure the auth provider is enabled."
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="relative pt-24 pb-16 min-h-screen flex items-center justify-center">
       <div className="ambient-glow"></div>
@@ -221,21 +322,17 @@ export default function Auth({ initialMode, setHash }: AuthProps) {
 
           <div className="grid grid-cols-2 gap-3">
             <button
-              onClick={() => {
-                setFeedback({ type: "success", text: "Verified Google token signature. Logging in..." });
-                setTimeout(() => navigateTo("#/"), 1200);
-              }}
-              className="flex items-center justify-center space-x-2 py-2 w-full bg-black/40 hover:bg-white/[0.02] border border-[#1a1a1a] rounded-xl text-[11px] text-gray-300 font-mono"
+              onClick={handleGoogleSignIn}
+              disabled={loading}
+              className="flex items-center justify-center space-x-2 py-2 w-full bg-black/40 hover:bg-white/[0.02] border border-[#1a1a1a] rounded-xl text-[11px] text-gray-300 font-mono disabled:opacity-50"
             >
               <Chrome className="w-4 h-4 text-brand" />
               <span>Google SSO</span>
             </button>
             <button
-              onClick={() => {
-                setFeedback({ type: "success", text: "Verified GitHub token signature. Logging in..." });
-                setTimeout(() => navigateTo("#/"), 1200);
-              }}
-              className="flex items-center justify-center space-x-2 py-2 w-full bg-black/40 hover:bg-white/[0.02] border border-[#1a1a1a] rounded-xl text-[11px] text-gray-300 font-mono"
+              onClick={handleGithubSignIn}
+              disabled={loading}
+              className="flex items-center justify-center space-x-2 py-2 w-full bg-black/40 hover:bg-white/[0.02] border border-[#1a1a1a] rounded-xl text-[11px] text-gray-300 font-mono disabled:opacity-50"
             >
               <Github className="w-4 h-4" />
               <span>GitHub Git</span>

@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.aistudio.mirai.wpkqcz",
+    "sha256_cert_fingerprints": ["D8:86:16:21:22:80:BF:16:9A:75:D3:5A:35:58:33:EB:8D:F0:32:45"]
+  }
+}]
