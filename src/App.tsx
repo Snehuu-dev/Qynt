@@ -86,11 +86,8 @@ export default function App() {
     }
 
     // 4. USER AUTH LOGIN PAGES
-    if (hash === "#/login") {
-      return <Auth initialMode="login" setHash={setCurrentHash} />;
-    }
-    if (hash === "#/signup") {
-      return <Auth initialMode="signup" setHash={setCurrentHash} />;
+    if (hash === "#/login" || hash === "#/signup") {
+      return <Home setHash={setCurrentHash} blockedFeatures={currentUserProfile?.blockedFeatures || []} />;
     }
 
     // 5. USER PROFILE EXTENDS: /#/u/username

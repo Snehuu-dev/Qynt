@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { MessageSquare, Download, Menu, X, Terminal, ShieldAlert, Cpu } from "lucide-react";
+import { MessageSquare, Download, Menu, X, Terminal, ShieldAlert, Cpu, Smartphone } from "lucide-react";
 
 interface HeaderProps {
   currentHash: string;
@@ -32,10 +32,15 @@ export default function Header({ currentHash, setHash }: HeaderProps) {
     return currentHash.startsWith(hash);
   };
 
+  // The home is dark currently to support mountains layout beautifully
+  const isHome = currentHash === "" || currentHash === "#/" || currentHash === "#" || currentHash === undefined;
+
   return (
     <header
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        scrolled ? "bg-[#0a0a0a]/90 backdrop-blur-md border-b border-[#1a1a1a] py-3" : "bg-transparent py-5"
+        scrolled
+          ? "bg-[#020208]/85 backdrop-blur-lg border-b border-white/5 py-3.5 shadow-[0_4px_30px_rgba(0,0,0,0.4)] text-white"
+          : "bg-transparent py-5 text-white"
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -45,49 +50,51 @@ export default function Header({ currentHash, setHash }: HeaderProps) {
             onClick={() => navigateTo("#/")}
             className="flex items-center space-x-3 cursor-pointer group"
           >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#1a1a1a] to-[#222222] border border-brand/40 flex items-center justify-center relative shadow-[0_0_15px_rgba(76,175,80,0.1)] group-hover:border-brand transition-all duration-300">
-              <span className="text-xl font-bold text-brand group-hover:scale-110 transition-transform duration-300">Q</span>
-              <span className="absolute -top-1 -right-1 w-3 h-3 bg-brand rounded-full border-2 border-[#0a0a0a] animate-pulse"></span>
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center relative transition-all duration-305 bg-slate-950 border border-cyan-500/30 shadow-[0_0_15px_rgba(34,211,238,0.15)] group-hover:border-cyan-400">
+              <Smartphone className="w-5 h-5 text-cyan-405 group-hover:scale-110 transition-transform duration-300" />
+              <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full border-2 bg-cyan-400 border-black animate-pulse"></span>
             </div>
             <div>
               <div className="flex items-center space-x-1.5">
-                <span className="text-lg font-bold tracking-tight text-white">Qynt AI</span>
-                <span className="text-[9px] font-medium bg-brand/10 border border-brand/20 text-brand px-1.5 py-0.5 rounded-full uppercase tracking-wider">
-                  Reasoning
+                <span className="text-lg font-bold tracking-tight text-white group-hover:text-cyan-450 transition-colors">
+                  Qynt AI
+                </span>
+                <span className="text-[9px] font-semibold border px-2 py-0.5 rounded-full uppercase tracking-wider bg-cyan-500/10 border-cyan-500/20 text-cyan-400 font-mono">
+                  AppLand
                 </span>
               </div>
-              <p className="text-[10px] text-gray-500 font-mono">qyntai.online</p>
+              <p className="text-[10px] font-mono text-slate-500">qyntai.online</p>
             </div>
           </div>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center space-x-1 bg-[#141414] border border-[#1a1a1a] px-1.5 py-1 rounded-full">
+          <nav className="hidden md:flex items-center space-x-1 px-1.5 py-1 rounded-full bg-[#050711]/60 border border-white/5">
             <button
               onClick={() => navigateTo("#/")}
-              className={`px-4 py-1.5 rounded-full text-xs font-medium transition-all duration-200 ${
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold tracking-wide transition-all duration-200 cursor-pointer ${
                 isActive("#/")
-                  ? "bg-brand text-black font-semibold shadow-md"
-                  : "text-gray-400 hover:text-white hover:bg-white/5"
+                  ? "bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-md"
+                  : "text-gray-350 hover:text-white hover:bg-white/5"
               }`}
             >
               Home
             </button>
             <button
               onClick={() => navigateTo("#/u/QyntDev")}
-              className={`px-4 py-1.5 rounded-full text-xs font-medium transition-all duration-200 ${
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold tracking-wide transition-all duration-200 cursor-pointer ${
                 isActive("#/u")
-                  ? "bg-brand text-black font-semibold shadow-md"
-                  : "text-gray-400 hover:text-white hover:bg-white/5"
+                  ? "bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-md"
+                  : "text-gray-350 hover:text-white hover:bg-white/5"
               }`}
             >
               Spotlight Profile
             </button>
             <button
               onClick={() => navigateTo("#/download")}
-              className={`px-4 py-1.5 rounded-full text-xs font-medium transition-all duration-200 ${
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold tracking-wide transition-all duration-200 cursor-pointer ${
                 isActive("#/download")
-                  ? "bg-brand text-black font-semibold shadow-md"
-                  : "text-gray-400 hover:text-white hover:bg-white/5"
+                  ? "bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-md"
+                  : "text-gray-350 hover:text-white hover:bg-white/5"
               }`}
             >
               Download APK
@@ -97,18 +104,8 @@ export default function Header({ currentHash, setHash }: HeaderProps) {
           {/* Right Controls */}
           <div className="hidden md:flex items-center space-x-3">
             <button
-              onClick={() => navigateTo("#/login")}
-              className={`text-xs font-medium px-4 py-2 rounded-lg transition-all ${
-                isActive("#/login") || isActive("#/signup")
-                  ? "text-brand"
-                  : "text-gray-400 hover:text-white"
-              }`}
-            >
-              Sign In
-            </button>
-            <button
               onClick={() => navigateTo("#/download")}
-              className="flex items-center space-x-1.5 bg-brand hover:bg-brand-hover text-black text-xs font-semibold px-4 py-2 rounded-lg transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0 shadow-[0_4px_12px_rgba(76,175,80,0.2)]"
+              className="flex items-center space-x-1.5 text-xs font-bold px-4 py-2 rounded-lg transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0 bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white shadow-md shadow-blue-500/20 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Download App</span>
@@ -118,14 +115,8 @@ export default function Header({ currentHash, setHash }: HeaderProps) {
           {/* Mobile Menu Button */}
           <div className="md:hidden flex items-center space-x-2">
             <button
-              onClick={() => navigateTo("#/login")}
-              className="text-xs text-gray-400 hover:text-white px-2 py-1"
-            >
-              Sign In
-            </button>
-            <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="text-gray-400 hover:text-white p-1 rounded-lg hover:bg-white/5"
+              className="p-1.5 rounded-lg text-gray-450 hover:text-white hover:bg-white/5 cursor-pointer"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -135,18 +126,18 @@ export default function Header({ currentHash, setHash }: HeaderProps) {
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden fixed inset-y-0 right-0 w-full sm:max-w-xs bg-[#141414] border-l border-[#1a1a1a] z-50 p-6 flex flex-col justify-between shadow-2xl animate-in slide-in-from-right duration-300">
+        <div className="md:hidden fixed inset-y-0 right-0 w-full sm:max-w-xs z-50 p-6 flex flex-col justify-between shadow-2xl animate-in slide-in-from-right duration-300 bg-[#050711] border-l border-white/5 text-white">
           <div className="space-y-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2">
-                <div className="w-8 h-8 rounded-lg bg-brand/15 border border-brand flex items-center justify-center">
-                  <span className="text-brand font-bold text-sm">Q</span>
+                <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-cyan-500/10 border border-cyan-500/20">
+                  <span className="text-cyan-400 font-black text-sm">Q</span>
                 </div>
-                <span className="text-white font-semibold">Qynt AI Navigation</span>
+                <span className="font-semibold text-white">Qynt Navigation</span>
               </div>
               <button
                 onClick={() => setMobileMenuOpen(false)}
-                className="text-gray-400 hover:text-white p-1 rounded-lg"
+                className="p-1 rounded-lg text-gray-400 hover:text-white cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -155,24 +146,30 @@ export default function Header({ currentHash, setHash }: HeaderProps) {
             <div className="space-y-2 pt-4">
               <button
                 onClick={() => navigateTo("#/")}
-                className={`w-full text-left px-4 py-3 rounded-xl text-sm font-medium flex items-center space-x-3 ${
-                  isActive("#/") ? "bg-brand/10 text-brand border border-brand/20" : "text-gray-400 hover:text-white hover:bg-white/5"
+                className={`w-full text-left px-4 py-3 rounded-xl text-sm font-medium flex items-center space-x-3 cursor-pointer ${
+                  isActive("#/")
+                    ? "bg-cyan-500/10 text-cyan-400 border border-cyan-500/20"
+                    : "text-gray-450 hover:text-white hover:bg-white/5"
                 }`}
               >
-                <span>🏠 Home Portal</span>
+                <span>🏠 Home</span>
               </button>
               <button
                 onClick={() => navigateTo("#/u/QyntDev")}
-                className={`w-full text-left px-4 py-3 rounded-xl text-sm font-medium flex items-center space-x-3 ${
-                  isActive("#/u") ? "bg-brand/10 text-brand border border-brand/20" : "text-gray-400 hover:text-white hover:bg-white/5"
+                className={`w-full text-left px-4 py-3 rounded-xl text-sm font-medium flex items-center space-x-3 cursor-pointer ${
+                  isActive("#/u")
+                    ? "bg-cyan-500/10 text-cyan-400 border border-cyan-500/20"
+                    : "text-gray-450 hover:text-white hover:bg-white/5"
                 }`}
               >
                 <span>🙋‍♂️ Spotlight Profile (@QyntDev)</span>
               </button>
               <button
                 onClick={() => navigateTo("#/download")}
-                className={`w-full text-left px-4 py-3 rounded-xl text-sm font-medium flex items-center space-x-3 ${
-                  isActive("#/download") ? "bg-brand/10 text-brand border border-brand/20" : "text-gray-400 hover:text-white hover:bg-white/5"
+                className={`w-full text-left px-4 py-3 rounded-xl text-sm font-medium flex items-center space-x-3 cursor-pointer ${
+                  isActive("#/download")
+                    ? "bg-cyan-500/10 text-cyan-400 border border-cyan-500/20"
+                    : "text-gray-450 hover:text-white hover:bg-white/5"
                 }`}
               >
                 <span>📲 Download Mobile client</span>
@@ -180,16 +177,10 @@ export default function Header({ currentHash, setHash }: HeaderProps) {
             </div>
           </div>
 
-          <div className="space-y-3 pt-6 border-t border-[#1a1a1a]">
-            <button
-              onClick={() => navigateTo("#/login")}
-              className="w-full text-center py-2.5 rounded-xl text-xs font-semibold text-white bg-[#0a0a0a] border border-[#1a1a1a] hover:bg-[#1a1a1a]"
-            >
-              Sign In Account
-            </button>
+          <div className="space-y-4 pt-6 border-t border-slate-900">
             <button
               onClick={() => navigateTo("#/download")}
-              className="w-full text-center py-2.5 rounded-xl text-xs font-semibold bg-brand text-black flex items-center justify-center space-x-2"
+              className="w-full text-center py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center space-x-2 bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white cursor-pointer"
             >
               <Download className="w-4 h-4" />
               <span>Download Qynt AI</span>

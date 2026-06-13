@@ -181,4 +181,5 @@ export async function getNotifications(): Promise<SystemNotification[]> {
   }
 }
 
-testConnection();
+// Connection test is exported directly on its declaration above
+

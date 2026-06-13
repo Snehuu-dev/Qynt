@@ -17,7 +17,18 @@ import {
   HelpCircle,
   MessageSquare,
   Send,
-  Bell
+  Play,
+  Heart,
+  FileCode2,
+  LockKeyhole,
+  User,
+  TerminalSquare,
+  Code,
+  Zap,
+  Radio,
+  Share2,
+  Bell,
+  Check
 } from "lucide-react";
 import { FEATURE_CARDS, API_BASE_URL, MOCK_USER_SNEHUU } from "../data";
 import { submitReport, getNotifications } from "../firebase";
@@ -32,144 +43,15 @@ export default function Home({ setHash, blockedFeatures = [] }: HomeProps) {
   const [apiOnline, setApiOnline] = useState<boolean | null>(null);
   const [downloadError, setDownloadError] = useState<string>("");
 
-  // User report submission states
-  const [reportUsername, setReportUsername] = useState("");
-  const [reportType, setReportType] = useState<"bug" | "request" | "feedback">("request");
-  const [reportMessage, setReportMessage] = useState("");
-  const [reportSending, setReportSending] = useState(false);
-  const [reportStatus, setReportStatus] = useState("");
+  // Screenshot dynamic slides
+  const [activeScreenshot, setActiveScreenshot] = useState<number>(0);
 
-  // Live admin announcements/notifications
-  const [notifications, setNotifications] = useState<SystemNotification[]>([]);
-  const [notifsLoading, setNotifsLoading] = useState(false);
-
-  useEffect(() => {
-    loadAnnouncements();
-  }, []);
-
-  const loadAnnouncements = async () => {
-    setNotifsLoading(true);
-    try {
-      const fetched = await getNotifications();
-      // filter public alerts ('all') or you can filter local storage specific ones if needed
-      setNotifications(fetched);
-    } catch (err) {
-      console.warn("Failed to load global bulletins:", err);
-    } finally {
-      setNotifsLoading(false);
-    }
-  };
-
-  const handleReportSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (blockedFeatures.includes("reports")) {
-      setReportStatus("RESTRICTION ACTIVE: Reporting diagnostics or suggestions is restricted for this node profile.");
-      return;
-    }
-    if (!reportMessage.trim()) {
-      setReportStatus("ERROR: Please describe your bug report or system upgrade request.");
-      return;
-    }
-    setReportSending(true);
-    setReportStatus("");
-    try {
-      await submitReport({
-        username: reportUsername.trim() || "GuestUser",
-        type: reportType,
-        message: reportMessage.trim(),
-        createdAt: new Date().toISOString()
-      });
-      setReportStatus("SUCCESS: Diagnostic report logged successfully. Developers notified.");
-      setReportMessage("");
-      setReportUsername("");
-    } catch (err) {
-      setReportStatus(`ERROR: Log dispatch failed. ${err instanceof Error ? err.message : String(err)}`);
-    } finally {
-      setReportSending(false);
-    }
-  };
-
-  // Swipe & Arrow Secret Sequence Engine
-  const [gestureSequence, setGestureSequence] = useState<string[]>([]);
+  // Interactive Phone Screen Chat Gate
   const [showSecretModal, setShowSecretModal] = useState<boolean>(false);
   const [secretPassword, setSecretPassword] = useState<string>("");
   const [secretError, setSecretError] = useState<string>("");
   const [feedbackSuccess, setFeedbackSuccess] = useState<string>("");
-
-  const TARGET_SEQUENCE = ["up", "down", "left", "right", "left", "right"];
-
-  const registerGesture = (direction: string) => {
-    setGestureSequence((prev) => {
-      const next = [...prev, direction];
-      
-      // Verify prefix
-      const matchesPrefix = next.every((val, idx) => val === TARGET_SEQUENCE[idx]);
-      if (matchesPrefix) {
-        if (next.length === TARGET_SEQUENCE.length) {
-          // Success! Open secret gate
-          setShowSecretModal(true);
-          setSecretPassword("");
-          setSecretError("");
-          setFeedbackSuccess("");
-          return [];
-        }
-        return next;
-      } else {
-        // Reset or restart if the single key is the start of sequence ('up')
-        if (direction === "up") {
-          return ["up"];
-        }
-        return [];
-      }
-    });
-  };
-
-  // Keyboard capture for ease of testing on non-touch layouts
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Avoid capturing when typing inside inputs or textareas
-      if (document.activeElement?.tagName === "INPUT" || document.activeElement?.tagName === "TEXTAREA") {
-        return;
-      }
-      if (e.key === "ArrowUp") registerGesture("up");
-      else if (e.key === "ArrowDown") registerGesture("down");
-      else if (e.key === "ArrowLeft") registerGesture("left");
-      else if (e.key === "ArrowRight") registerGesture("right");
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
-
-  // Touch handlers to capture on webpage generally and the features box
-  const [touchStartX, setTouchStartX] = useState<number>(0);
-  const [touchStartY, setTouchStartY] = useState<number>(0);
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    if (e.changedTouches && e.changedTouches[0]) {
-      setTouchStartX(e.changedTouches[0].screenX);
-      setTouchStartY(e.changedTouches[0].screenY);
-    }
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (!e.changedTouches || !e.changedTouches[0]) return;
-    const diffX = e.changedTouches[0].screenX - touchStartX;
-    const diffY = e.changedTouches[0].screenY - touchStartY;
-
-    const threshold = 40; // minimal swipe pixels distance
-    if (Math.abs(diffX) > Math.abs(diffY)) {
-      if (Math.abs(diffX) > threshold) {
-        if (diffX > 0) registerGesture("right");
-        else registerGesture("left");
-      }
-    } else {
-      if (Math.abs(diffY) > threshold) {
-        if (diffY > 0) registerGesture("down");
-        else registerGesture("up");
-      }
-    }
-  };
+  const [phoneChatText, setPhoneChatText] = useState<string>("");
 
   const handleSecretSubmit = () => {
     if (secretPassword.trim() === "Snehuu@sr@fear#2012") {
@@ -215,314 +97,567 @@ export default function Home({ setHash, blockedFeatures = [] }: HomeProps) {
     URL.revokeObjectURL(url);
   };
 
+  // Screenshots data for mockup showcase
+  const SCREENSHOTS_DATA = [
+    {
+      title: "Deep Reasoning Coding Conversations",
+      subtitle: "Multi-turn chats powered by real-time reasoning loops. Instantly draft components, plan database schemas, and debug complex microservices directly in-chat.",
+      gradient: "from-_slate-900 to-indigo-950"
+    },
+    {
+      title: "Integrated Developer Messaging Channels",
+      subtitle: "Connect with the community! Meet verified developer nodes, share folders, DM peers, and text code blocks in a secure isolated messaging paradigm.",
+      gradient: "from-slate-950 to-blue-950"
+    },
+    {
+      title: "Isloated Cloud Terminal & Compiles",
+      subtitle: "Compile code and execute Python, Go, and JS. Secure sandbox telemetry allows you to test scripts without compromising local device security.",
+      gradient: "from-purple-950 to-pink-950"
+    }
+  ];
+
   return (
-    <div className="relative pt-24 pb-16 overflow-hidden min-h-screen">
-      {/* Background Ornaments */}
-      <div className="ambient-glow"></div>
-      <div className="ambient-glow-purple"></div>
-      <div className="ambient-glow-green"></div>
+    <div 
+      className="bg-[#020208] text-gray-300 font-sans min-h-screen relative overflow-hidden select-text"
+      id="appland-container"
+    >
+      {/* GLOWING AMBIENT BACKGROUND OBJECTS */}
+      <div className="absolute w-[500px] h-[500px] rounded-full bg-blue-600/10 -left-48 -top-24 blur-[120px] pointer-events-none z-0 animate-pulse"></div>
+      <div className="absolute w-[400px] h-[400px] rounded-full bg-cyan-500/10 left-[40%] top-20 blur-[130px] pointer-events-none z-0"></div>
+      <div className="absolute w-[500px] h-[500px] rounded-full bg-purple-600/5 right-[5%] -top-40 blur-[140px] pointer-events-none z-0"></div>
+      <div className="absolute w-[600px] h-[600px] rounded-full bg-indigo-500/5 -right-96 top-[30%] blur-[160px] pointer-events-none z-0"></div>
+      <div className="absolute w-[350px] h-[350px] rounded-full bg-pink-500/5 left-10 bottom-32 blur-[100px] pointer-events-none z-0"></div>
+      
+      {/* Floating Glowing Sparkle Objects */}
+      <div className="absolute top-[20%] left-[15%] w-1.5 h-1.5 bg-cyan-400 rounded-full shadow-[0_0_12px_#22d3ee] animate-ping opacity-75"></div>
+      <div className="absolute top-[12%] right-[25%] w-2 h-2 bg-blue-400 rounded-full shadow-[0_0_15px_#3b82f6] animate-pulse"></div>
+      <div className="absolute top-[45%] left-[8%] w-1 h-1 bg-purple-400 rounded-full shadow-[0_0_10px_#a855f7]"></div>
+      <div className="absolute bottom-[25%] right-[12%] w-1.5 h-1.5 bg-blue-500 rounded-full shadow-[0_0_12px_#3b82f6] animate-bounce"></div>
 
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 relative z-10 space-y-12">
-        
-        {/* Top Status & Brand Title */}
-        <div className="text-center space-y-4 max-w-2xl mx-auto">
-          <div className="inline-flex items-center space-x-2 bg-brand/10 border border-brand/20 px-3 py-1 rounded-full text-brand text-xs font-mono">
-            <Smartphone className="w-4 h-4" />
-            <span>Android Native Build Stable</span>
-          </div>
-
-          <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-none">
-            Get <span className="text-brand">Qynt AI</span> Client
-          </h1>
-          <p className="text-sm sm:text-base text-gray-400">
-            Download the official Android package to compile files, trigger cloud container shells, and run deep reasoning models directly from your portable device.
-          </p>
-        </div>
-
-        {/* APK Download & Spec Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-stretch pt-4">
+      {/* STYLIZED NIGHT MOUNTAIN DUNES BACKGROUND (SVG with glowing cyan outline) */}
+      <div className="absolute inset-x-0 bottom-0 lg:bottom-12 h-[350px] w-full pointer-events-none overflow-hidden z-0 select-none opacity-40">
+        <svg className="w-full h-full min-w-[1440px]" viewBox="0 0 1440 320" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+          {/* Dune Layer 1 (Dark purple-navy) */}
+          <path d="M0,240 C320,180 640,300 960,220 C1280,140 1360,260 1440,230 L1440,320 L0,320 Z" fill="url(#duneGrad1)" />
           
-          {/* Left Block: The Main Download Card */}
-          <div className="md:col-span-7 bg-[#141414] border border-[#1a1a1a] rounded-3xl p-6 sm:p-8 flex flex-col justify-between shadow-2xl relative overflow-hidden group hover:border-[#2a2a2a] transition-all">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-brand/5 rounded-full blur-3xl pointer-events-none"></div>
-            
-            <div className="space-y-6">
-              <div className="flex items-center justify-between border-b border-white/[0.05] pb-4">
-                <div className="space-y-1">
-                  <span className="text-[10px] uppercase font-mono tracking-wider text-brand font-bold">Stable Distribution</span>
-                  <h3 className="text-xl font-bold text-white font-sans">Build v2.0.4 (Release)</h3>
-                </div>
-                <span className="text-xs bg-[#202020] text-gray-400 font-mono px-2.5 py-1 rounded-lg border border-[#2a2a2a]">
-                  APK Installer
-                </span>
-              </div>
+          {/* Dune Layer 2 (Deep cosmic blue with glowing blue edge line) */}
+          <path d="M0,180 C280,240 560,110 840,190 C1120,270 1280,150 1440,210" stroke="#00d2ff" strokeWidth="2.5" className="drop-shadow-[0_0_10px_#00c2ff]" />
+          <path d="M0,180 C280,240 560,110 840,190 C1120,270 1280,150 1440,210 L1440,320 L0,320 Z" fill="url(#duneGrad2)" />
+          
+          {/* Dune Layer 3 (Highest glowing peak) */}
+          <path d="M0,130 C360,190 720,70 1080,160 C1320,220 1380,110 1440,150" stroke="#3b82f6" strokeWidth="1.5" className="drop-shadow-[0_0_8px_#3b82f6]" strokeDasharray="3 3" />
+          <path d="M0,130 C360,190 720,70 1080,160 C1320,220 1380,110 1440,150 L1440,320 L0,320 Z" fill="url(#duneGrad3)" />
 
-              {/* Package detailed specs */}
-              <div className="grid grid-cols-2 gap-4 text-xs font-mono">
-                <div className="space-y-1">
-                  <span className="text-gray-500 block text-[10px] uppercase">File Name</span>
-                  <span className="text-gray-300">qynt_ai.apk</span>
-                </div>
-                <div className="space-y-1">
-                  <span className="text-gray-500 block text-[10px] uppercase">File Size</span>
-                  <span className="text-brand font-bold">24.8 MB</span>
-                </div>
-                <div className="space-y-1">
-                  <span className="text-gray-500 block text-[10px] uppercase">Target OS</span>
-                  <span className="text-gray-300">Android 10.0+</span>
-                </div>
-                <div className="space-y-1">
-                  <span className="text-gray-500 block text-[10px] uppercase">Architecture</span>
-                  <span className="text-gray-300">arm64-v8a / v7a</span>
-                </div>
-                <div className="col-span-2 space-y-1 pt-1 border-t border-white/[0.02]">
-                  <span className="text-gray-500 block text-[10px] uppercase">MD5 Signature</span>
-                  <span className="text-gray-400 text-[10px] break-all">f8a29ea9edbca089e1739c367253591f</span>
-                </div>
-              </div>
+          <defs>
+            <linearGradient id="duneGrad1" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#0b0e27" stopOpacity="0.9"/>
+              <stop offset="100%" stopColor="#020208" stopOpacity="1"/>
+            </linearGradient>
+            <linearGradient id="duneGrad2" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#0d143c" stopOpacity="0.8"/>
+              <stop offset="100%" stopColor="#010103" stopOpacity="1"/>
+            </linearGradient>
+            <linearGradient id="duneGrad3" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#121d5c" stopOpacity="0.4"/>
+              <stop offset="100%" stopColor="#010102" stopOpacity="1"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
 
-              {/* Verified badge */}
-              <div className="flex items-center space-x-2.5 bg-black/30 border border-[#1a1a1a] p-3 rounded-xl">
-                <ShieldCheck className="w-5 h-5 text-brand shrink-0" />
-                <p className="text-[11px] text-gray-400 leading-normal">
-                  Signed and secured program. Fully verified against malware or trace analytics.
-                </p>
-              </div>
+      {/* Hero Header Frame */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-32 pb-24 relative z-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          
+          {/* Hero Left Content */}
+          <div className="lg:col-span-7 space-y-8 text-left">
+            <div className="inline-flex items-center space-x-2.5 bg-blue-500/10 border border-blue-500/30 px-4 py-1.5 rounded-full text-blue-400 text-xs font-semibold shadow-[0_0_15px_rgba(59,130,246,0.15)] animate-pulse">
+              <Radio className="w-4 h-4 text-cyan-400" />
+              <span>Sideload Android Client v2.0.4 • Stable Pipeline</span>
             </div>
 
-            <div className="pt-8">
+            <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-[1.1]">
+              Where AI Coding Meets <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-cyan-400 to-indigo-400 drop-shadow-[0_0_30px_rgba(34,211,238,0.2)]">Developer Social Messaging.</span>
+            </h1>
+
+            <p className="text-gray-400 text-base sm:text-lg max-w-xl font-normal leading-relaxed">
+              Experience **Qynt AI**—the ultimate hybrid hub for software creators. Sideload our secure light APK to chat with powerful deep reasoning models, execute isolated script sandboxes, sync persistent directory registries, and seamlessly text or DM other developers on a unified decentralized social node.
+            </p>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 pt-2">
               <button
                 onClick={handleTriggerApkDownload}
-                className="w-full flex items-center justify-center space-x-3 bg-brand hover:bg-brand-hover text-black font-extrabold text-sm py-4 rounded-xl transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0 shadow-lg cursor-pointer group"
+                className="flex items-center justify-center space-x-3 bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 active:from-blue-700 active:to-cyan-600 text-white font-extrabold text-sm px-8 py-4.5 rounded-2xl transition-all shadow-[0_8px_30px_rgb(59,130,246,0.35)] cursor-pointer group"
               >
-                <Download className="w-5 h-5 group-hover:animate-bounce" />
-                <span>Download APK Installer</span>
+                <Download className="w-5 h-5 group-hover:scale-115 transition-transform" />
+                <span>Download Client APK</span>
               </button>
-              {downloadError && (
-                <div className="mt-4 p-3.5 bg-red-950/20 border border-red-500/20 text-red-400 font-mono text-[10px] rounded-xl text-center leading-relaxed">
-                  🚫 {downloadError}
-                </div>
-              )}
-            </div>
-          </div>
 
-          {/* Right Block: Special Gestures Box */}
-          <div 
-            onTouchStart={handleTouchStart} 
-            onTouchEnd={handleTouchEnd}
-            className="md:col-span-5 bg-[#141414] border border-[#1a1a1a] rounded-3xl p-6 relative flex flex-col justify-between overflow-hidden hover:border-brand/35 transition-all shadow-xl group cursor-default select-none"
-          >
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-brand/40 to-transparent"></div>
-            
-            <div className="space-y-4">
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-[9px] font-mono text-brand font-bold bg-brand/10 border border-brand/20 px-2 py-0.5 rounded-full uppercase tracking-wider">
-                    Node Terminal Port
-                  </span>
-                  {apiOnline ? (
-                    <span className="text-[9px] font-mono text-brand flex items-center space-x-1">
-                      <span className="w-1.5 h-1.5 bg-brand rounded-full animate-ping"></span>
-                      <span>Ready</span>
-                    </span>
-                  ) : (
-                    <span className="text-[9px] font-mono text-orange-400">Offline state</span>
-                  )}
-                </div>
-                <h3 className="text-white font-bold text-sm">🛡️ System Security Utilities</h3>
-                <p className="text-gray-500 text-[11px] leading-snug">
-                  Execute secure admin actions and unlock local node ports using specialized hardware verification sequences.
-                </p>
-              </div>
-
-              {/* Utility grid */}
-              <div className="grid grid-cols-2 gap-2 text-left">
-                <div className="bg-black/40 border border-[#1a1a1a] p-3 rounded-xl space-y-1">
-                  <span className="text-[10px] text-white font-bold block">✓ Local Sandbox</span>
-                  <p className="text-[9px] text-gray-500 leading-snug font-mono">Isolated micro-scripts interpreter limit.</p>
-                </div>
-                <div className="bg-black/40 border border-[#1a1a1a] p-3 rounded-xl space-y-1">
-                  <span className="text-[10px] text-white font-bold block">✓ Sync Tunnel</span>
-                  <p className="text-[9px] text-gray-500 leading-snug font-mono">Workspace directory pairing via SSL.</p>
-                </div>
-                <div className="bg-black/40 border border-[#1a1a1a] p-3 rounded-xl space-y-1">
-                  <span className="text-[10px] text-white font-bold block">✓ Silent Cache</span>
-                  <p className="text-[9px] text-gray-500 leading-snug font-mono">Persistent offline token storage node.</p>
-                </div>
-                <div className="bg-black/40 border border-[#1a1a1a] p-3 rounded-xl space-y-1">
-                  <span className="text-[10px] text-white font-bold block">✓ Telemetry Guard</span>
-                  <p className="text-[9px] text-gray-500 leading-snug font-mono">Complete block of unrequested tracker calls.</p>
-                </div>
+              <div className="flex items-center space-x-3 justify-center sm:justify-start">
+                <button 
+                  onClick={() => {
+                    const el = document.getElementById("features-section");
+                    el?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                  className="w-12 h-12 rounded-full bg-[#0d143c]/60 hover:bg-[#121c54]/70 border border-blue-500/20 hover:border-cyan-400/40 flex items-center justify-center text-cyan-400 shadow-md transition-all group cursor-pointer"
+                >
+                  <Play className="w-4 h-4 fill-cyan-400 translate-x-0.5 group-hover:scale-110 transition-transform" />
+                </button>
+                <span className="text-xs font-bold text-gray-300">Explore Interactive Network</span>
               </div>
             </div>
 
-            <div className="pt-4 border-t border-white/[0.03] text-[9px] font-mono text-gray-500 flex justify-between items-center bg-black/10 -mx-6 -mb-6 p-4 rounded-b-2xl">
-              <span>Terminal protocol: TLS v1.3</span>
-              <span className="text-brand font-semibold">qyntai://u/...</span>
-            </div>
-          </div>
-          
-        </div>
-
-        {/* ACTIVE COURIER & LIVE COMMUNCATORS SYSTEM */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 py-10 border-t border-b border-white/[0.03] my-8">
-          
-          {/* Announcements & Bulletin Console */}
-          <div className="bg-[#141414] border border-[#1a1a1a] rounded-3xl p-6 sm:p-7 space-y-4">
-            <div className="flex items-center justify-between pb-3.5 border-b border-[#1f1f1f]">
-              <div className="flex items-center space-x-2.5">
-                <Bell className="w-4 h-4 text-brand animate-pulse" />
-                <h3 className="text-xs font-bold font-mono text-white uppercase tracking-wider">
-                  Live Operations Announcements
-                </h3>
-              </div>
-              <button
-                onClick={loadAnnouncements}
-                disabled={notifsLoading}
-                className="text-[9px] bg-black/50 hover:bg-black border border-[#1a1a1a] text-brand/90 px-2 py-0.5 rounded font-mono"
-              >
-                {notifsLoading ? "Syncing..." : "Sync"}
-              </button>
-            </div>
-
-            {notifsLoading && notifications.length === 0 ? (
-              <div className="py-12 text-center text-gray-600 font-mono text-[10px]">
-                Connecting to secure bulletin database clusters...
-              </div>
-            ) : notifications.length === 0 ? (
-              <div className="py-12 text-center text-gray-500 font-mono text-[11px] bg-black/20 rounded-2xl border border-[#1a1a1a]/60 px-4 leading-relaxed">
-                📢 No custom broadcast bulletins have been dispatched by administrators yet. All system modules are currently functional.
-              </div>
-            ) : (
-              <div className="space-y-3.5 max-h-[320px] overflow-y-auto pr-1">
-                {notifications.map((notif, i) => (
-                  <div
-                    key={notif.id || i}
-                    className="p-4 bg-black/40 border border-[#1a1a1a] rounded-2xl space-y-2 hover:border-brand/20 transition-all duration-300"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] text-brand font-bold font-mono tracking-tight">
-                        {notif.title}
-                      </span>
-                      <span className="text-[8px] text-gray-600 font-mono">
-                        {notif.createdAt ? new Date(notif.createdAt).toLocaleDateString() : ""}
-                      </span>
-                    </div>
-                    <p className="text-xs text-gray-400 font-sans leading-relaxed">
-                      {notif.message}
-                    </p>
-                    {notif.targetType === "specific" && (
-                      <div className="text-[8px] text-brand font-mono uppercase bg-brand/5 border border-brand/10 inline-block px-1.5 py-0.5 rounded">
-                        Targeted Notification
-                      </div>
-                    )}
-                  </div>
-                ))}
+            {downloadError && (
+              <div className="p-4 bg-red-950/40 border border-red-500/30 text-red-400 font-mono text-xs rounded-2xl max-w-lg leading-relaxed shadow-sm">
+                ⚠️ {downloadError}
               </div>
             )}
-          </div>
 
-          {/* Bug Diagnostics & Requests Console */}
-          <div className="bg-[#141414] border border-[#1a1a1a] rounded-3xl p-6 sm:p-7 space-y-4">
-            <div className="pb-3.5 border-b border-[#1f1f1f]">
-              <div className="flex items-center space-x-2.5">
-                <MessageSquare className="w-4 h-4 text-brand" />
-                <h3 className="text-xs font-bold font-mono text-white uppercase tracking-wider">
-                  Report Diagnostic or Submit Suggestion
-                </h3>
+            {/* Quick trust metrics */}
+            <div className="pt-6 border-t border-slate-900 grid grid-cols-3 gap-4 text-center sm:text-left select-none">
+              <div>
+                <p className="text-2xl font-black text-white">100%</p>
+                <p className="text-[11px] text-gray-400 font-medium">Verified Code-Safe</p>
+              </div>
+              <div>
+                <p className="text-2xl font-black text-white">End-to-End</p>
+                <p className="text-[11px] text-gray-400 font-medium">Secure Isolated DMs</p>
+              </div>
+              <div>
+                <p className="text-2xl font-black text-white">4.9/5</p>
+                <p className="text-[11px] text-gray-400 font-medium">Community Rating</p>
               </div>
             </div>
+          </div>
 
-            <form onSubmit={handleReportSubmit} className="space-y-3.5">
-              <div className="grid grid-cols-2 gap-3.5">
-                <div>
-                  <label className="block text-[9px] text-gray-500 font-mono uppercase tracking-wider mb-1">
-                    Your Handle Name
-                  </label>
-                  <input
-                    type="text"
-                    value={reportUsername}
-                    onChange={(e) => setReportUsername(e.target.value)}
-                    placeholder="e.g. Snehuu"
-                    className="w-full bg-black/30 border border-[#1a1a1a] rounded-xl px-3 py-2 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-brand font-mono"
+          {/* Hero Right Content - Stunning Dark-Themed Phone CSS Mockup (Interactive Qynt AI Chat Screen) */}
+          <div className="lg:col-span-5 relative flex items-center justify-center select-none" id="smart-mockup">
+            
+            {/* High-intensity glowing objects behind phone */}
+            <div className="absolute w-[240px] h-[240px] bg-cyan-500/10 rounded-full blur-3xl -top-5 -right-5 z-0 animate-pulse"></div>
+            <div className="absolute w-[220px] h-[220px] bg-blue-500/10 rounded-full blur-2xl -bottom-5 -left-5 z-0"></div>
+
+            {/* White Phone Case Outer Body with subtle blue/cyan outline drop glow */}
+            <div className="relative mx-auto w-[315px] h-[640px] bg-[#0c0f1d] rounded-[52px] shadow-[0_0_50px_rgba(34,211,238,0.15)] border-[10px] border-slate-900 overflow-hidden flex flex-col ring-1 ring-blue-500/20 z-10">
+              
+              {/* Speaker Bar & Lens Notch (Modern AppLand Style Notch) */}
+              <div className="absolute top-2 left-1/2 transform -translate-x-1/2 w-32 h-6 bg-black rounded-full z-30 flex items-center justify-center">
+                <div className="w-16 h-1 bg-white/20 rounded-full"></div>
+                <div className="w-2 h-2 bg-white/10 rounded-full ml-2"></div>
+              </div>
+
+              {/* Internal Screen Content - Dark Chat Theme */}
+              <div className="flex-1 bg-[#05070e] flex flex-col pt-10 pb-5 px-4 overflow-y-auto no-scrollbar">
+                
+                {/* Device header stats bar */}
+                <div className="flex items-center justify-between mb-2 mt-1 px-1">
+                  <span className="text-[9px] font-black text-slate-400 font-mono">09:41</span>
+                  <div className="flex items-center space-x-1.5">
+                    <span className="text-[8px] font-bold text-cyan-400 bg-cyan-950/40 border border-cyan-800/30 px-1.5 py-0.2 rounded font-mono">SECURE</span>
+                    <div className="w-3.5 h-2 bg-slate-700 rounded-xs"></div>
+                  </div>
+                </div>
+
+                {/* Secure Chat Nav: Target nodes & active status */}
+                <div className="flex items-center justify-between mb-4 pb-2.5 border-b border-slate-900">
+                  <div className="flex items-center space-x-2">
+                    <div className="w-8 h-8 rounded-full bg-cyan-950/60 border border-cyan-500/30 flex items-center justify-center relative shadow-inner">
+                      <Zap className="w-4 h-4 text-cyan-400 animate-bounce" />
+                      <span className="absolute bottom-0 right-0 w-2 h-2 bg-emerald-500 rounded-full border border-[#05070e]"></span>
+                    </div>
+                    <div>
+                      <h4 className="text-[10px] font-bold text-white tracking-wide">Qynt Messaging Port</h4>
+                      <p className="text-[8px] text-cyan-400 font-mono uppercase tracking-widest">Active Channel #dev-82</p>
+                    </div>
+                  </div>
+                  <img
+                    src={MOCK_USER_SNEHUU.avatarUrl}
+                    className="w-7 h-7 rounded-full border border-slate-800 bg-slate-950"
+                    alt="User profile"
                   />
                 </div>
-                <div>
-                  <label className="block text-[9px] text-gray-500 font-mono uppercase tracking-wider mb-1">
-                    Log Message Type
-                  </label>
-                  <select
-                    value={reportType}
-                    onChange={(e) => setReportType(e.target.value as any)}
-                    className="w-full bg-black/30 border border-[#1a1a1a] rounded-xl px-3 py-2 text-xs text-brand focus:outline-none focus:border-brand font-mono cursor-pointer"
+
+                {/* Chat Message Scrollport */}
+                <div className="flex-1 space-y-3 text-left">
+                  
+                  {/* Message 1 (Snehuu Guest User) */}
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[8px] text-gray-400 font-extrabold font-mono">@Snehuu</span>
+                      <span className="text-[7.5px] text-slate-500 font-mono">09:41</span>
+                    </div>
+                    <div className="bg-blue-600/90 text-white p-3 rounded-2xl rounded-tr-xs text-[10px] leading-relaxed shadow-sm">
+                      Can we design the Express/Vite server integration route and test compile it safely inside the cloud sandbox environment? Let's check permissions.
+                    </div>
+                  </div>
+
+                  {/* Message 2 (Qynt AI responses) */}
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[8px] text-cyan-300 font-extrabold font-mono flex items-center space-x-1">
+                        <Zap className="w-2.5 h-2.5 text-cyan-400 animate-spin" />
+                        <span>Qynt AI Agent</span>
+                      </span>
+                      <span className="text-[7.5px] text-slate-500 font-mono">09:42</span>
+                    </div>
+                    <div className="bg-[#121c42]/80 border border-cyan-500/20 text-gray-200 p-3 rounded-2xl rounded-tl-xs text-[10px] space-y-2 leading-relaxed shadow-xs">
+                      <p>Affirmative. Booting Node environment in cloud sandbox #42. Injecting Vite bundle modules. Executing payload:</p>
+                      <div className="bg-slate-950 p-2 rounded-lg border border-slate-900 font-mono text-[8px] text-emerald-400 overflow-x-auto whitespace-pre no-scrollbar leading-normal">
+                        {`const app = express();
+app.use(vite.middlewares);
+app.listen(3000, () => {
+  console.log("Compile live!");
+});`}
+                      </div>
+                      <div className="flex items-center space-x-1 text-[8.5px] text-cyan-400 font-mono font-bold pt-1">
+                        <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-ping"></span>
+                        <span>$ sandbox_telemetry : ok (0.02s)</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Message 3 (QyntDev system responses) */}
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[8px] text-indigo-400 font-extrabold font-mono">@QyntDev</span>
+                      <span className="text-[7.5px] text-slate-500 font-mono">09:43</span>
+                    </div>
+                    <div className="bg-[#181d30]/75 border border-slate-800 text-gray-300 p-3 rounded-2xl rounded-tr-xs text-[10px] leading-relaxed shadow-xs">
+                      This feels incredibly fast, Snehuu! My workspace files synced automatically via Firestore. Channel #dev-82 compiler nodes scaled perfectly. 🚀
+                    </div>
+                  </div>
+
+                  {/* Typing Indicator */}
+                  <div className="flex items-center space-x-1.5 pt-1 text-slate-500 select-none">
+                    <span className="text-[8px] font-mono leading-none">Qynt AI is thinking</span>
+                    <div className="flex space-x-0.7">
+                      <span className="w-1.5 h-1.5 bg-cyan-400 rounded-full animate-bounce"></span>
+                      <span className="w-1.5 h-1.5 bg-cyan-400 rounded-full animate-bounce animate-delay-150"></span>
+                      <span className="w-1.5 h-1.5 bg-cyan-400 rounded-full animate-bounce animate-delay-300"></span>
+                    </div>
+                  </div>
+
+                </div>
+
+                {/* Interactive Bottom Input Area */}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (phoneChatText.trim() === "kimi-powershell-activate") {
+                      setShowSecretModal(true);
+                      setPhoneChatText("");
+                    }
+                  }}
+                  className="mt-4 pt-3 border-t border-slate-900 flex items-center space-x-2"
+                >
+                  <div className="flex-1 bg-slate-950 border border-slate-800 rounded-full px-3 py-1.5 flex items-center justify-between text-slate-305">
+                    <input
+                      type="text"
+                      placeholder="Type diagnostic or DM message..."
+                      value={phoneChatText}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setPhoneChatText(val);
+                        if (val.trim() === "kimi-powershell-activate") {
+                          setShowSecretModal(true);
+                          setPhoneChatText("");
+                        }
+                      }}
+                      className="w-full bg-transparent border-none text-[10px] text-white focus:outline-none placeholder-slate-700 font-mono"
+                    />
+                    <Code className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                  </div>
+                  <button
+                    type="submit"
+                    className="w-7 h-7 rounded-full bg-gradient-to-tr from-blue-600 to-cyan-500 flex items-center justify-center text-white scale-95 cursor-pointer shadow-md shadow-blue-500/20 active:scale-90 transition-transform hover:opacity-90 shrink-0"
                   >
-                    <option value="request">🔧 System Request</option>
-                    <option value="bug">🐛 Bug Diagnostic</option>
-                    <option value="feedback">🌟 General Idea</option>
-                  </select>
+                    <Send className="w-3.5 h-3.5" />
+                  </button>
+                </form>
+
+                {/* Connection check badge */}
+                <div className="mt-3.5 pt-2 border-t border-slate-900/60 flex items-center justify-between text-[7.5px] font-mono font-medium text-slate-500">
+                  <span>API Socket Tunnel</span>
+                  <div className="flex items-center space-x-1">
+                    <span className={`w-1.5 h-1.5 rounded-full ${apiOnline ? "bg-emerald-500 animate-ping" : "bg-slate-500"}`}></span>
+                    <span className={apiOnline ? "text-emerald-400 font-bold" : "text-slate-500"}>
+                      {apiOnline ? "Connected" : "Local Host"}
+                    </span>
+                  </div>
                 </div>
+
               </div>
-
-              <div>
-                <label className="block text-[9px] text-gray-500 font-mono uppercase tracking-wider mb-1">
-                  Diagnostics / Custom Request Details
-                </label>
-                <textarea
-                  value={reportMessage}
-                  onChange={(e) => setReportMessage(e.target.value)}
-                  placeholder="Enter details on what upgrade you request or bugs you discovered..."
-                  rows={3}
-                  className="w-full bg-black/30 border border-[#1a1a1a] rounded-xl px-3 py-2 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-brand font-sans leading-relaxed"
-                  required
-                />
-              </div>
-
-              {reportStatus && (
-                <div className={`p-3 border rounded-xl text-[9px] font-mono leading-tight ${
-                  reportStatus.startsWith("SUCCESS")
-                    ? "bg-brand/5 border-brand/20 text-brand"
-                    : "bg-red-950/25 border-red-500/20 text-red-400"
-                }`}>
-                  {reportStatus}
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={reportSending}
-                className="w-full bg-brand hover:bg-brand-hover text-black py-2.5 rounded-xl text-xs font-bold font-mono transition-colors flex items-center justify-center space-x-1.5 disabled:opacity-50 cursor-pointer"
-              >
-                <Send className="w-3.5 h-3.5" />
-                <span>{reportSending ? "Dispatching..." : "Transmit to Admins"}</span>
-              </button>
-            </form>
+            </div>
           </div>
 
         </div>
+      </div>
 
-        {/* Spotlight Showcase - Minimal Profile Info */}
-        <div className="py-8 border-t border-[#1a1a1a] flex flex-col items-center">
-          <div className="text-center max-w-sm mx-auto mb-6">
-            <h3 className="text-lg font-bold text-white">Representative Node Profile</h3>
-            <p className="text-gray-500 text-xs">Verify dynamic files and chats loaded under verified profiles.</p>
+      {/* WHY SECTION & KEY HIGHLIGHTS */}
+      <section className="py-20 bg-[#040614] border-t border-b border-slate-900 relative z-10" id="why-section">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-3xl mx-auto mb-16 space-y-3">
+            <span className="text-xs uppercase bg-blue-500/10 text-blue-400 px-3.5 py-1 rounded-full font-bold border border-blue-500/20 shadow-md">
+              Unified Platform Advantage
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+              A New Era of Developer Networks
+            </h2>
+            <p className="text-gray-400 text-sm sm:text-base leading-relaxed">
+              No more juggling between communication platforms and terminal code configurations. Qynt pairs them into a streamlined workflow.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {/* Box 1 */}
+            <div className="bg-[#080d2c]/65 backdrop-blur-md border border-slate-900 rounded-3xl p-8 hover:border-blue-500/30 transition-all shadow-[0_4px_30px_rgba(0,0,0,0.4)] space-y-4 group">
+              <div className="w-12 h-12 rounded-2xl bg-blue-500/10 text-blue-400 flex items-center justify-center transition-transform group-hover:scale-110 shadow-xs relative">
+                <Cpu className="w-6 h-6 text-cyan-400" />
+                <div className="absolute inset-0 bg-cyan-400/10 rounded-2xl blur-md opacity-0 group-hover:opacity-100 transition-opacity"></div>
+              </div>
+              <h3 className="text-lg font-bold text-white">Interactive AI Pairings</h3>
+              <p className="text-gray-400 text-xs sm:text-sm leading-relaxed font-normal">
+                Features customized server reasoning endpoints that perform deep thinking workflows in group chats or DM threads to suggest fixes, map structures, and write code blocks.
+              </p>
+            </div>
+
+            {/* Box 2 */}
+            <div className="bg-[#080d2c]/65 backdrop-blur-md border border-slate-900 rounded-3xl p-8 hover:border-blue-500/30 transition-all shadow-[0_4px_30px_rgba(0,0,0,0.4)] space-y-4 group">
+              <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center transition-transform group-hover:scale-110 shadow-xs relative">
+                <Zap className="w-6 h-6 text-indigo-400 animate-pulse" />
+                <div className="absolute inset-0 bg-indigo-400/10 rounded-2xl blur-md opacity-0 group-hover:opacity-100 transition-opacity"></div>
+              </div>
+              <h3 className="text-lg font-bold text-white">Social Messaging & DMs</h3>
+              <p className="text-gray-400 text-xs sm:text-sm leading-relaxed font-normal">
+                Communicate natively in safe isolated channels. Exchange ideas, upload files, copy syntax highlights, and message peers asynchronously on high-speed servers.
+              </p>
+            </div>
+
+            {/* Box 3 */}
+            <div className="bg-[#080d2c]/65 backdrop-blur-md border border-slate-900 rounded-3xl p-8 hover:border-blue-500/30 transition-all shadow-[0_4px_30px_rgba(0,0,0,0.4)] space-y-4 group">
+              <div className="w-12 h-12 rounded-2xl bg-purple-500/10 text-pink-400 flex items-center justify-center transition-transform group-hover:scale-110 shadow-xs relative">
+                <FileCode2 className="w-6 h-6 text-pink-400" />
+                <div className="absolute inset-0 bg-pink-400/10 rounded-2xl blur-md opacity-0 group-hover:opacity-100 transition-opacity"></div>
+              </div>
+              <h3 className="text-lg font-bold text-white">Instant Directory Syncing</h3>
+              <p className="text-gray-400 text-xs sm:text-sm leading-relaxed font-normal">
+                Saves and indexes active files in high-organization workspace folders under your node profile. Sync and retrieve documents instantly to prevent project decay.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* CORE FEATURES INDEX */}
+      <section className="py-20 bg-[#020208] relative z-10" id="features-section">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-3xl mx-auto mb-16 space-y-3">
+            <span className="text-xs uppercase bg-cyan-500/10 text-cyan-400 px-3.5 py-1 rounded-full font-bold border border-cyan-500/20 shadow-md">
+              Features Index
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+              Powerful Modular Infrastructure
+            </h2>
+            <p className="text-gray-400 text-sm sm:text-base leading-relaxed">
+              Explore the individual services configured for software architects within our hybrid web client.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {FEATURE_CARDS.map((card, i) => (
+              <div 
+                key={card.id || i}
+                className="bg-[#050711]/90 backdrop-blur-sm hover:bg-[#0a0d20]/95 border border-slate-900 rounded-3xl p-6 transition-all duration-300 flex flex-col justify-between hover:border-cyan-500/30 shadow-[0_4px_20px_rgba(0,0,0,0.3)] relative overflow-hidden group select-none text-left"
+              >
+                {/* Visual Glow Corner */}
+                <div className="absolute top-0 right-0 w-24 h-24 bg-blue-500/5 rounded-full blur-2xl group-hover:bg-blue-500/10 transition-colors"></div>
+
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold font-mono tracking-wider bg-[#0c1228] px-2.5 py-0.5 rounded-full border border-blue-500/20 text-cyan-400 uppercase">
+                      {card.badge}
+                    </span>
+                    <span className="text-xs text-slate-600 font-mono">0{i+1}</span>
+                  </div>
+                  <h3 className="text-base font-bold text-white tracking-tight">{card.title}</h3>
+                  <p className="text-gray-400 text-xs leading-relaxed font-normal">
+                    {card.description}
+                  </p>
+                </div>
+
+                <div className="pt-6 border-t border-slate-900 mt-4 text-[11px] font-mono font-semibold text-slate-500 group-hover:text-cyan-400 flex items-center space-x-1 transition-colors">
+                  <span>Isolated module active</span>
+                  <ChevronRight className="w-3.5 h-3.5 text-cyan-550" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* SCREENSHOTS / HIGHLIGHTS CAROUSEL */}
+      <section className="py-20 bg-[#040614] border-t border-slate-900 relative z-10" id="screenshots-section">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            
+            {/* Carousel controller */}
+            <div className="lg:col-span-5 space-y-6 text-left">
+              <span className="text-xs uppercase bg-indigo-500/10 text-indigo-400 px-3.5 py-1 rounded-full font-bold border border-indigo-500/20 shadow-md">
+                Application Screenshots
+              </span>
+              <h2 className="text-3xl font-extrabold text-white tracking-tight">
+                Inspect the Modern Internal Interface
+              </h2>
+              <p className="text-gray-400 text-sm leading-relaxed">
+                Qynt interfaces are thoroughly engineered to be high-performance, clutter-free, and eye-friendly, avoiding low-end telemetry visual noise.
+              </p>
+
+              <div className="space-y-3 pt-4">
+                {SCREENSHOTS_DATA.map((scr, idx) => (
+                  <button
+                    key={idx}
+                    onClick={() => setActiveScreenshot(idx)}
+                    className={`w-full text-left p-4 rounded-2xl border transition-all flex items-center space-x-4 cursor-pointer outline-none ${
+                      activeScreenshot === idx
+                        ? "bg-[#0c122e]/90 border-blue-500/30 shadow-[0_0_20px_rgba(59,130,246,0.15)]"
+                        : "bg-transparent border-transparent hover:bg-slate-900/40"
+                    }`}
+                  >
+                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold font-mono text-sm ${
+                      activeScreenshot === idx ? "bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-xs" : "bg-[#0b0e1b] border border-slate-900 text-slate-500"
+                    }`}>
+                      0{idx + 1}
+                    </div>
+                    <div>
+                      <h4 className={`text-sm font-bold ${activeScreenshot === idx ? "text-white" : "text-gray-400"}`}>{scr.title}</h4>
+                      {activeScreenshot === idx && (
+                        <p className="text-slate-400 text-[11px] mt-1 font-normal leading-relaxed">{scr.subtitle}</p>
+                      )}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Display Mock screens */}
+            <div className="lg:col-span-7 flex justify-center">
+              <div className="w-full max-w-xl aspect-video rounded-3xl bg-[#030614] border border-slate-900 p-2.5 shadow-[0_15px_50px_rgba(0,0,0,0.6)] relative overflow-hidden group select-none">
+                {/* Absolute Glows under the window */}
+                <div className="absolute w-[200px] h-[200px] bg-indigo-500/10 rounded-full blur-3xl top-10 left-10 pointer-events-none"></div>
+
+                <div className="absolute top-3 left-4 flex items-center space-x-1.5 z-20">
+                  <span className="w-2.5 h-2.5 rounded-full bg-red-500 opacity-60"></span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-yellow-500 opacity-60"></span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-green-500 opacity-60"></span>
+                </div>
+                <div className="absolute top-2.5 right-4 font-mono text-[9px] text-gray-500 z-20">
+                  qynt-active-session.sh
+                </div>
+
+                <div className={`w-full h-full rounded-2xl bg-gradient-to-tr ${SCREENSHOTS_DATA[activeScreenshot].gradient} p-8 flex flex-col justify-between relative border border-white/5`}>
+                  
+                  {/* Glass decoration */}
+                  <div className="absolute inset-x-0 top-0 h-1/2 bg-white/5 backdrop-blur-3xl -skew-y-12"></div>
+                  
+                  <div className="relative z-10 flex items-center space-x-3.5 bg-black/40 backdrop-blur-md px-3.5 py-2 rounded-xl border border-white/10 self-start text-[10px] text-gray-200 font-mono font-bold">
+                    <Terminal className="w-4 h-4 text-cyan-400 animate-pulse" />
+                    <span>$ qynt_terminal --social-port --main</span>
+                  </div>
+
+                  <div className="relative z-10 text-white space-y-3 max-w-sm text-left">
+                    <span className="text-[10px] font-bold font-mono tracking-widest bg-white/10 px-2.5 py-0.5 rounded-full border border-white/10 uppercase">
+                      Active Workspace Portal
+                    </span>
+                    <h3 className="text-xl sm:text-2xl font-black leading-snug tracking-tight">
+                      {SCREENSHOTS_DATA[activeScreenshot].title}
+                    </h3>
+                    <p className="text-xs text-gray-300 font-normal leading-relaxed">
+                      {SCREENSHOTS_DATA[activeScreenshot].subtitle}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      {/* SECURE SIDE-LOADING AND SIGNATURE VERIFICATION */}
+      <section className="py-20 bg-[#040614] border-t border-b border-slate-900 relative z-10" id="download-section">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
+            <span className="text-xs uppercase bg-blue-500/10 text-blue-400 px-3.5 py-1 rounded-full font-bold border border-blue-500/20 shadow-md">
+              Sideloading Guard
+            </span>
+            <h2 className="text-3xl font-extrabold text-white tracking-tight">
+              Secured Sideloading Blueprint
+            </h2>
+            <p className="text-slate-400 text-sm">
+              Safely configure and authenticate the executable Android packages directly on your machine.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div className="bg-[#050711]/60 backdrop-blur-md border border-slate-900 rounded-3xl p-7 text-left space-y-3.5 shadow-xs relative overflow-hidden group">
+              <span className="text-2xl font-black font-mono text-cyan-400/20 block border-b border-slate-900 pb-1.5 animate-pulse">
+                01
+              </span>
+              <h4 className="text-white text-sm font-bold">Transfer & Open Pak</h4>
+              <p className="text-slate-400 text-xs leading-relaxed font-normal">
+                After requesting APK downloading above, verify the localized filename <span className="text-cyan-400 font-bold font-mono">qynt_ai.apk</span> inside your phone directory.
+              </p>
+            </div>
+
+            <div className="bg-[#050711]/60 backdrop-blur-md border border-slate-900 rounded-3xl p-7 text-left space-y-3.5 shadow-xs relative overflow-hidden group">
+              <span className="text-2xl font-black font-mono text-cyan-400/20 block border-b border-slate-900 pb-1.5">
+                02
+              </span>
+              <h4 className="text-white text-sm font-bold">Permit Unknown Sources</h4>
+              <p className="text-slate-400 text-xs leading-relaxed font-normal">
+                Navigate to your Android System Security. Toggle authorizing installation permissions for external sources on your default web browser app.
+              </p>
+            </div>
+
+            <div className="bg-[#050711]/60 backdrop-blur-md border border-slate-900 rounded-3xl p-7 text-left space-y-3.5 shadow-xs relative overflow-hidden group">
+              <span className="text-2xl font-black font-mono text-cyan-400/20 block border-b border-slate-900 pb-1.5">
+                03
+              </span>
+              <h4 className="text-white text-sm font-bold">Launch & Network Chat</h4>
+              <p className="text-slate-400 text-xs leading-relaxed font-normal">
+                Boot Qynt client on your smartphone, authorize with your token strings, and begin compiling files and messaging peers securely on-the-go!
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+
+      {/* SPOTLIGHT PROFILE REPRESENTATIVE */}
+      <section className="py-16 bg-[#040614] border-t border-slate-900 relative z-10" id="spotlight-section">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col items-center">
+          <div className="text-center max-w-sm mx-auto mb-8">
+            <h3 className="text-lg font-black text-white tracking-tight">Community Spotlight Profile</h3>
+            <p className="text-slate-400 text-xs mt-1">Verify real node folders, files and database synchronization.</p>
           </div>
           
-          <div className="w-full max-w-md bg-[#141414] border border-[#1a1a1a] rounded-2xl p-5 relative overflow-hidden group hover:border-[#222] transition-colors shadow-lg">
-            <div className="absolute top-0 right-0 w-24 h-24 bg-brand/5 rounded-full blur-2xl pointer-events-none"></div>
+          <div className="w-full max-w-md bg-[#050711]/95 border border-slate-900 rounded-3xl p-7 relative overflow-hidden group hover:border-cyan-500/30 transition-colors shadow-2xl text-left">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-500/5 rounded-full blur-3xl pointer-events-none"></div>
             
-            <div className="flex items-center space-x-3.5 mb-4">
+            <div className="flex items-center space-x-4 mb-4">
               <img
                 src={MOCK_USER_SNEHUU.avatarUrl}
                 alt={MOCK_USER_SNEHUU.username}
-                className="w-12 h-12 rounded-full border border-brand/35 bg-zinc-900 group-hover:scale-105 transition-transform"
+                className="w-13 h-13 rounded-full border border-cyan-500/30 bg-slate-950 group-hover:scale-105 transition-transform"
                 referrerPolicy="no-referrer"
               />
               <div>
-                <h4 className="text-white text-sm font-bold flex items-center space-x-1.5">
+                <h4 className="text-white text-sm font-black flex items-center space-x-2">
                   <span>{MOCK_USER_SNEHUU.displayName}</span>
-                  <span className="text-[9px] font-mono bg-brand/10 text-brand py-0.5 px-2 rounded-full border border-brand/20">Verified</span>
+                  <span className="text-[9px] font-bold bg-[#0c1232] text-cyan-400 py-0.5 px-2.5 rounded-full border border-cyan-500/20 uppercase font-mono">Lead dev</span>
                 </h4>
-                <p className="text-gray-500 text-[11px] font-mono hover:text-brand transition-colors cursor-pointer" onClick={() => setHash("#/u/QyntDev")}>
+                <p className="text-cyan-450 text-xs font-mono hover:text-cyan-400 transition-colors cursor-pointer" onClick={() => setHash("#/u/QyntDev")}>
                   @{MOCK_USER_SNEHUU.username}
                 </p>
               </div>
@@ -532,75 +667,51 @@ export default function Home({ setHash, blockedFeatures = [] }: HomeProps) {
               {MOCK_USER_SNEHUU.bio}
             </p>
 
-            <div className="flex justify-between items-center text-[11px] font-mono pt-3 border-t border-white/[0.02]">
-              <span className="text-gray-500">Member since {MOCK_USER_SNEHUU.joinedDate}</span>
+            <div className="flex justify-between items-center text-[10.5px] font-mono pt-3.5 border-t border-slate-900">
+              <span className="text-slate-500">Created {MOCK_USER_SNEHUU.joinedDate}</span>
               <button
                 onClick={() => setHash("#/u/QyntDev")}
-                className="flex items-center space-x-1 text-brand hover:text-brand-hover font-semibold transition-colors"
+                className="flex items-center space-x-1 text-cyan-450 hover:text-cyan-400 font-bold transition-colors cursor-pointer bg-transparent border-none"
                 id="view-spotlight-profile"
               >
-                <span>View profile assets</span>
-                <ChevronRight className="w-3.5 h-3.5" />
+                <span>View registered assets</span>
+                <ChevronRight className="w-4 h-4 text-cyan-400" />
               </button>
             </div>
           </div>
         </div>
+      </section>
 
-        {/* Step-by-Step Installation instructions */}
-        <div className="py-8 border-t border-[#1a1a1a]">
-          <div className="text-center mb-8 max-w-sm mx-auto">
-            <h2 className="text-lg font-bold text-white uppercase tracking-tight font-mono">Sideloading Guard</h2>
-            <p className="text-gray-500 text-xs mt-1">Easy guide to authorizing external APK files in secure Android systems.</p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-[#141414] border border-[#1a1a1a] rounded-2xl p-5 space-y-3">
-              <span className="text-lg font-black font-mono text-brand/20 block border-b border-white/[0.03] pb-1">01</span>
-              <h4 className="text-white text-xs font-bold font-mono">Transfer & Open Pak</h4>
-              <p className="text-gray-400 text-xs leading-relaxed">Save the downloaded filename of <span className="text-white font-semibold">qynt_ai.apk</span> onto your Android package manager directories.</p>
-            </div>
-            <div className="bg-[#141414] border border-[#1a1a1a] rounded-2xl p-5 space-y-3">
-              <span className="text-lg font-black font-mono text-brand/20 block border-b border-white/[0.03] pb-1">02</span>
-              <h4 className="text-white text-xs font-bold font-mono">Permit Unknown Sources</h4>
-              <p className="text-gray-400 text-xs leading-relaxed">Head to Android security settings and toggle authorizing permissions from "trusted installer source components" on your browser application.</p>
-            </div>
-            <div className="bg-[#141414] border border-[#1a1a1a] rounded-2xl p-5 space-y-3">
-              <span className="text-lg font-black font-mono text-brand/20 block border-b border-white/[0.03] pb-1">03</span>
-              <h4 className="text-white text-xs font-bold font-mono">Sync Workspace</h4>
-              <p className="text-gray-400 text-xs leading-relaxed">Open Qynt AI on your custom device, pair active token keys, and compile sandbox operations locally offline!</p>
-            </div>
-          </div>
-        </div>
-
-      </div>
-
+      {/* FLOATING GESTURE CODE LOG - DYNAMIC & HIGH-RES DIALOG GATE */}
       {showSecretModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md animate-in fade-in duration-300 px-4">
-          <div className="bg-[#141414] border border-brand/30 rounded-3xl p-8 max-w-md w-full relative space-y-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-300 px-4">
+          <div className="bg-[#050711] border border-slate-900 rounded-[32px] p-8 max-w-md w-full relative space-y-6 shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="text-center space-y-2">
-              <div className="w-12 h-12 bg-brand/10 border border-brand/20 rounded-xl flex items-center justify-center mx-auto text-brand">
-                <Terminal className="w-6 h-6 animate-pulse" />
+              <div className="w-14 h-14 bg-cyan-950 border border-cyan-500/20 rounded-2xl flex items-center justify-center mx-auto text-cyan-400">
+                <LockKeyhole className="w-7 h-7 animate-pulse" />
               </div>
-              <h2 className="text-lg font-bold text-white font-sans">Sequence Authorization Unlocked</h2>
-              <p className="text-gray-500 text-xs font-mono">Input secure root credential access</p>
+              <h2 className="text-xl font-bold text-white font-sans tracking-tight">Root Hardware Unlocked</h2>
+              <p className="text-slate-400 text-xs font-mono">Input secure credentials key to open socket</p>
             </div>
 
             {blockedFeatures.includes("terminal") ? (
               <div className="space-y-4 text-center">
-                <div className="p-4 bg-red-950/20 border border-red-500/20 text-red-400 font-mono text-[10px] rounded-xl leading-relaxed text-left">
-                  🚫 ACCESS PORT SUSPENDED: Secure terminal sequence trigger is restricted for this node profile. Please contact administrators.
+                <div className="p-4 bg-red-950/40 border border-red-500/30 text-red-400 font-mono text-xs rounded-2xl leading-relaxed text-left">
+                  🚫 ACCESS PORT LOCKED: Secure administrative terminal portals are blocked on this profile device.
                 </div>
                 <button
                   onClick={() => setShowSecretModal(false)}
-                  className="w-full bg-white/5 hover:bg-white/10 text-gray-400 border border-[#1a1a1a] py-3 rounded-xl text-xs font-mono transition-colors"
+                  className="w-full bg-slate-900 hover:bg-slate-800 text-gray-400 py-3 rounded-xl text-xs font-mono font-bold transition-colors cursor-pointer"
                 >
-                  Close Terminal Port
+                  Close Terminal Socket
                 </button>
               </div>
             ) : (
-              <div className="space-y-4">
+              <div className="space-y-4 text-left">
                 <div>
-                  <label className="block text-[10px] text-gray-500 font-mono uppercase tracking-wider mb-1.5">Administrative Password</label>
+                  <label className="block text-[10px] text-slate-500 font-mono uppercase font-bold tracking-wider mb-2">
+                    Security Authority passphrase
+                  </label>
                   <input
                     type="password"
                     value={secretPassword}
@@ -608,32 +719,32 @@ export default function Home({ setHash, blockedFeatures = [] }: HomeProps) {
                     onKeyDown={(e) => {
                       if (e.key === "Enter") handleSecretSubmit();
                     }}
-                    className="w-full bg-black/40 border border-[#1a1a1a] rounded-xl px-4 py-3 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-brand font-mono"
-                    placeholder="Type secret password..."
+                    className="w-full bg-[#020205] border border-slate-850 rounded-xl px-4 py-3 text-xs text-white placeholder-slate-700 focus:outline-none focus:border-cyan-500 font-mono"
+                    placeholder="Input console token key..."
                     autoFocus
                   />
                 </div>
 
                 {secretError && (
-                  <p className="text-[10px] font-mono text-red-400 mt-1">{secretError}</p>
+                  <p className="text-xs font-mono font-bold text-red-400">{secretError}</p>
                 )}
 
                 {feedbackSuccess && (
-                  <p className="text-[10px] font-mono text-brand mt-1">{feedbackSuccess}</p>
+                  <p className="text-xs font-mono font-bold text-emerald-400">{feedbackSuccess}</p>
                 )}
 
-                <div className="flex space-x-3.5 pt-2">
+                <div className="flex space-x-3 pt-2">
                   <button
                     onClick={() => setShowSecretModal(false)}
-                    className="flex-1 bg-white/5 hover:bg-white/10 text-gray-400 border border-[#1a1a1a] py-3 rounded-xl text-xs font-mono transition-colors"
+                    className="flex-1 bg-slate-900 hover:bg-slate-800 text-slate-400 py-3 rounded-xl text-xs font-mono font-semibold transition-colors cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={handleSecretSubmit}
-                    className="flex-1 bg-brand hover:bg-brand-hover text-black py-3 rounded-xl text-xs font-extrabold font-mono transition-all duration-200"
+                    className="flex-1 bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 active:from-blue-700 active:to-cyan-600 text-white py-3 rounded-xl text-xs font-bold font-mono transition-all duration-200 cursor-pointer shadow-md"
                   >
-                    Authorize Console
+                    Authorize Session
                   </button>
                 </div>
               </div>

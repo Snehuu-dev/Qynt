@@ -83,9 +83,18 @@ export default function AdminPanel({ setHash }: AdminProps) {
     setLoadingRealStats(true);
     try {
       const [profiles, fetchedReports, fetchedNotifs] = await Promise.all([
-        getAllUserProfiles(),
-        getReports(),
-        getNotifications()
+        getAllUserProfiles().catch(err => {
+          console.warn("Failed to fetch profiles gracefully:", err);
+          return [] as any[];
+        }),
+        getReports().catch(err => {
+          console.warn("Failed to fetch reports gracefully:", err);
+          return [] as any[];
+        }),
+        getNotifications().catch(err => {
+          console.warn("Failed to fetch notifications gracefully:", err);
+          return [] as any[];
+        })
       ]);
 
       // Calculate real aggregates
